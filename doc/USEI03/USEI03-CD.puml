@@ -1,0 +1,137 @@
+@startuml
+skinparam shadowing false
+
+  class WMSRepository {
+    -- USEI03  Methods --
+    + getUnitWeight(sku: String): double
+    + getOrdersMapForWarehouse(warehouseId): Map<String, Order>
+    + PickPathBays(bays: List<String>): void
+    + getPickPathBays(): List<String>
+    + setPickPathBays(bays: List<String>): void
+    + getWarehouse(warehouseId: String): Warehouse
+    -- Other Attributes and Methods Omitted --
+  }
+
+  class PickFragment {
+    + orderId: String
+    + lineNo: int
+    + sku: String
+    + qty: int
+    + boxId: String
+    + aisleId: String
+    + bayId: String
+    - calculatedWeight: double
+    + PickFragment(orderId: String, lineNo: int, sku: String, qty: int, boxId: String, aisleId: String, bayId: String)
+    + calculateWeight(unitWeight: double): void
+    + getCalculatedWeight(): double
+    + getOrderId(): String
+    + getLineNo(): int
+    + getSku(): String
+    + getQty(): int
+    + getBoxId(): String
+    + getAisleId(): String
+    + getBayId(): String
+  }
+
+  class PickingPlanUI {
+    - controller: PickingPlanController
+    - warehouseId: String
+    + PickingPlanUI(warehouseId: String)
+    + run(scanner: Scanner)
+    - promptForTrolleyCapacity(scanner: Scanner): double
+    - promptForHeuristicSelection(scanner: Scanner, heuristics: List<PackingHeuristic>): PackingHeuristic
+    - confirmPlanParameters(scanner: Scanner, capacity: double, heuristic: PackingHeuristic): boolean
+    - promptRetryOrReturn(scanner: Scanner): boolean
+    - displayPickingPlan(resultDTO: PickingPlanDTO): void
+    - promptForOrderSelection(scanner: Scanner, allocatedOrders: List<Order>): Map<String, Order>
+  }
+
+
+  class PickingPlanController {
+    - repository: WMSRepository
+    - packingService: PackingService
+    - warehouseId: String
+    + PickingPlanController(warehouseId: String)
+    + getAvailableHeuristics(): List<PackingHeuristic>
+    + getAllocatedOrders(): List<Order>
+    + createPartialOrder(originalOrder: Order, selectedLineIndices: List<Integer>): Order
+    + generatePickingPlan(capacity: double, heuristic: PackingHeuristic, selectedOrders: Map<String, Order>): PickingPlanDTO
+    + generatePickPath(): PickPath
+  }
+
+  class PackingService {
+    - repository: WMSRepository
+    + PackingService()
+    + prepareFragments(ordersMap: Map<String, Order>, heuristic: PackingHeuristic): List<PickFragment>
+    + pack(fragments: List<PickFragment>, capacity: double, heuristic: PackingHeuristic): PickingPlan
+  }
+
+  enum PackingHeuristic {
+    {static} + getAvailableHeuristics(): List<PackingHeuristic>
+    FIRST_FIT
+    FIRST_FIT_DECREASING
+    BEST_FIT_DECREASING
+  }
+
+  class PickingPlan {
+    - trolleys: List<Trolley>
+    - heuristic: PackingHeuristic
+    + PickingPlan(heuristic: PackingHeuristic)
+    + addTrolley(trolley: Trolley): void
+    + getTrolleys(): List<Trolley>
+    + getHeuristic(): PackingHeuristic
+  }
+
+  class Trolley {
+    - repository: WMSRepository
+    - packingService: PackingService
+    - warehouseId: String
+    + PickingPlanController(warehouseId: String)
+    + getAvailableHeuristics(): List<PackingHeuristic>
+    + hasAllocatedOrders(): boolean
+    + getAllocatedOrders(): List<Order>
+    + createPartialOrder(originalOrder: Order, selectedLineIndices: List<Integer>): Order
+    + generatePickingPlan(capacity: double, heuristic: PackingHeuristic, selectedOrders: Map<String, Order>): PickingPlanDTO
+    + generatePickPath(): PickPath
+  }
+
+class PickingPlanMapper {
+  {static} + toDTO(plan: PickingPlan): PickingPlanDTO
+}
+
+  class PickingPlanDTO {
+    - pickingPlan: PickingPlan
+    + PickingPlanDTO(pickingPlan: PickingPlan)
+    + getPickingPlan(): PickingPlan
+  }
+
+
+' UI -> Controller
+PickingPlanUI ..> PickingPlanController
+PickingPlanUI ..> PickingPlanDTO : uses
+PickingPlanUI ..> PackingHeuristic : uses
+
+' Controller -> Service, Repo, DTO, Enum
+PickingPlanController o-- PackingService
+PickingPlanController o-- WMSRepository
+PickingPlanController ..> PickingPlanMapper : uses
+PickingPlanController ..> PackingHeuristic : uses
+PickingPlanMapper ..> PickingPlanDTO : creates
+PickingPlanMapper ..> PickingPlan : reads
+
+' Service -> Repo, Domain
+PackingService o-- WMSRepository
+PackingService ..> PickFragment : creates
+PackingService ..> PickingPlan : creates
+PackingService ..> Trolley : creates
+PackingService ..> PackingHeuristic : uses
+
+' DTO -> Domain
+PickingPlanDTO o-- PickingPlan : encapsulates
+
+' Domain Aggregations
+PickingPlan "1" o-- "1" PackingHeuristic : records
+PickingPlan "1" *-- "0..*" Trolley : contains
+Trolley "1" *-- "0..*" PickFragment : carries
+
+@enduml

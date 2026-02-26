@@ -1,0 +1,28 @@
+@startuml
+
+actor Planner
+
+Planner -> GraphLoader: loadNetworkData()
+GraphLoader -> Graph: createGraph(nodes, edges)
+Graph -> GraphLoader: graphInstance
+
+Planner -> CycleDetector: detectCycles(graph)
+CycleDetector -> Graph: getNodesAndEdges()
+alt CyclesFound
+    CycleDetector -> Planner: reportCycles(cycleList)
+    Planner -> Reporter: outputCycles(cycleList)
+else NoCycles
+    CycleDetector -> Planner: noCycles()
+    Planner -> TopoSorter: topologicalSort(graph)
+    TopoSorter -> Graph: getNodesAndEdges()
+    TopoSorter -> Planner: upgradeOrder(orderList)
+    Planner -> Reporter: outputOrder(orderList)
+end
+
+note right of Reporter
+Reporter outputs either:
+- The upgrade order (if no cycles)
+- The list of stations/links in cycles (if cycles found)
+end note
+
+@enduml

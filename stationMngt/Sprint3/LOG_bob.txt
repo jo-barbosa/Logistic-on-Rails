@@ -1,0 +1,11 @@
+================================================================================
+AUDIT LOG EXPORT
+USER: bob
+ID	| Timestamp		| Action
+--------------------------------------------------------------------------------
+1	| 2026-001-09 22:01	| Assigned Track 1 to arriving Train 1.
+2	| 2026-001-09 22:02	| Emergency stop triggered for Train 2 on Track 3.
+3	| 2026-001-09 22:02	| Assigned Track 4 to arriving Train 3.
+4	| 2026-001-09 22:02	| Set track 3 to Free from train 3.
+5	| 2026-001-09 22:03	| Assigned Track 3 to arriving Train 4.
+6	| 2026-001-09 22:03	| Set track 2 to state 'R'.

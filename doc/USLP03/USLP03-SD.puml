@@ -1,0 +1,175 @@
+@startuml
+title USLP03 – Calculate Estimated Travel Time (with Controller)
+
+actor User as U
+participant "CalculateEstimatedTravelTime" as UI
+participant "TravelTimeController" as CTRL
+participant "TravelTimeService" as SVC
+participant "StationRepository" as RepoStation
+participant "LocomotiveRepository" as RepoLoco
+participant "RailLineRepository" as RepoLine
+participant "LineSegmentRepository" as RepoSeg
+participant "DataSource" as DS
+database "Oracle DB" as DB
+
+== Startup & Listing ==
+U -> UI : Start application
+activate UI
+
+UI -> CTRL : listStations()
+activate CTRL
+CTRL -> RepoStation : listAllStations()
+activate RepoStation
+RepoStation -> DS : getConnection()
+activate DS
+DS -> DB : SELECT LineNode JOIN NodeType WHERE Type='Station' ORDER BY Name
+activate DB
+DB --> DS : ResultSet (stations)
+deactivate DB
+DS --> RepoStation : rows
+deactivate DS
+RepoStation --> CTRL : List<Station>
+deactivate RepoStation
+CTRL --> UI : List<Station>
+deactivate CTRL
+
+UI -> CTRL : listLocomotives()
+activate CTRL
+CTRL -> RepoLoco : listAll()
+activate RepoLoco
+RepoLoco -> DS : getConnection()
+activate DS
+DS -> DB : SELECT Loco + Model + Gauge + Speeds + IsElectric
+activate DB
+DB --> DS : ResultSet (locos)
+deactivate DB
+DS --> RepoLoco : rows
+deactivate DS
+RepoLoco --> CTRL : List<Locomotive>
+deactivate RepoLoco
+CTRL --> UI : List<Locomotive>
+deactivate CTRL
+
+UI -> U : Show lists & prompt selections
+U --> UI : Choose Station A, Station B, Locomotive
+
+== Compute Estimate ==
+UI -> CTRL : estimateTravelTime(A.name, B.name, locoId)
+activate CTRL
+
+CTRL -> SVC : estimate(A.name, B.name, locoId)
+activate SVC
+
+group Resolve inputs (inside service)
+  SVC -> RepoStation : findByName(A.name)
+  activate RepoStation
+  RepoStation -> DS : getConnection()
+  activate DS
+  DS -> DB : SELECT NodeId, Name FROM LineNode WHERE Name=?
+  activate DB
+  DB --> DS : row
+  deactivate DB
+  DS --> RepoStation : row
+  deactivate DS
+  RepoStation --> SVC : Station A
+  deactivate RepoStation
+
+  SVC -> RepoStation : findByName(B.name)
+  activate RepoStation
+  RepoStation -> DS : getConnection()
+  activate DS
+  DS -> DB : SELECT NodeId, Name FROM LineNode WHERE Name=?
+  activate DB
+  DB --> DS : row
+  deactivate DB
+  DS --> RepoStation : row
+  deactivate DS
+  RepoStation --> SVC : Station B
+  deactivate RepoStation
+
+  SVC -> RepoLoco : findById(locoId)
+  activate RepoLoco
+  RepoLoco -> DS : getConnection()
+  activate DS
+  DS -> DB : SELECT Loco + Model + Gauge + Speeds + IsElectric WHERE LocoId=?
+  activate DB
+  DB --> DS : row
+  deactivate DB
+  DS --> RepoLoco : row
+  deactivate DS
+  RepoLoco --> SVC : Locomotive
+  deactivate RepoLoco
+end group
+group Line & segments
+  SVC -> RepoLine : findDirectLineBetween(A.id, B.id)
+  activate RepoLine
+  RepoLine -> DS : getConnection()
+  activate DS
+  DS -> DB : SELECT RailLine WHERE (A,B) OR (B,A)
+  activate DB
+  DB --> DS : row|null
+  deactivate DB
+  DS --> RepoLine : row|null
+  deactivate DS
+  RepoLine --> SVC : RailLine|null
+  deactivate RepoLine
+
+  alt No direct line
+    SVC --> CTRL : throw IllegalArgumentException
+    deactivate SVC
+    CTRL --> UI : propagate error
+    deactivate CTRL
+    UI --> U : Show error
+    deactivate UI
+    return
+  end
+
+  SVC -> RepoSeg : findByLineIdOrdered(line.id)
+  activate RepoSeg
+  RepoSeg -> DS : getConnection()
+  activate DS
+  DS -> DB : SELECT LineSegment ... ORDER BY SeqNo ASC
+  activate DB
+  DB --> DS : rows
+  deactivate DB
+  DS --> RepoSeg : rows
+  deactivate DS
+  RepoSeg --> SVC : List<LineSegment>
+  deactivate RepoSeg
+end group
+
+group Validations
+  alt Gauge mismatch
+    SVC --> CTRL : throw IllegalStateException
+    deactivate SVC
+    CTRL --> UI : propagate error
+    deactivate CTRL
+    UI --> U : Show error
+    deactivate UI
+    return
+  end
+
+  alt Electric loco on non‑electrified segment
+    SVC --> CTRL : throw IllegalStateException
+    deactivate SVC
+    CTRL --> UI : propagate error
+    deactivate CTRL
+    UI --> U : Show error
+    deactivate UI
+    return
+  end
+end group
+
+loop for each segment (ordered)
+  SVC -> SVC : applied = min(seg.limit, loco.cap)\n time = length / (applied km/h → m/s)
+end
+
+SVC --> CTRL : TripEstimate (segments + totals)
+deactivate SVC
+CTRL --> UI : TripEstimate
+deactivate CTRL
+
+UI -> U : Print ordered segments and totals
+deactivate UI
+
+@enduml

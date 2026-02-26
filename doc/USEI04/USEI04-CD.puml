@@ -1,0 +1,168 @@
+@startuml
+
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+' ======================
+' UI (View)
+' ======================
+package ui {
+  class PickPathUI {
+    +requestSequence(input: PickRequest): void
+  }
+}
+
+' ======================
+' Controller
+' ======================
+package controller {
+  class PickPathController {
+    +sequence(req: PickRequest): PickResponse
+  }
+}
+
+' ======================
+' Application (use-case layer)
+' ======================
+package application {
+  class PickRequest {
+    +allocations : List<Allocation>
+    +warehouseId : String
+    +executeBoth : boolean
+  }
+  class PickResponse {
+    +pathA : PickPath
+    +pathB : PickPath
+  }
+  class PickingPlanService {
+    +buildStops(allocs: List<Allocation>) : List<PickStop>
+    +sequence(stops: List<PickStop>, strat: sequencingStrategy, calc: DistanceCalculator) : PickPath
+  }
+}
+
+' ======================
+' Domain (Model)
+' ======================
+package domain {
+  class Coordinate <<value object>> {
+    +a : int
+    +b : int
+  }
+
+  class DistanceCalculator <<value object>> {
+    -aisleSpacing : int = 3
+    +origin() : Coordinate
+    +distance(a1:int,b1:int,a2:int,b2:int) : int
+    +totalDistance(origin:Coordinate, path:List<PickStop>) : int
+  }
+
+  class Allocation {
+    +orderId : String
+    +lineNo : int
+    +sku : String
+    +qty : int
+    +boxId : String
+    +aisle : int
+    +bay : int
+  }
+
+  class PickStop {
+    +warehouseId : String
+    +aisle : int
+    +bay : int
+    +totalQty : int
+    +coord() : Coordinate
+  }
+
+  class PickPath {
+    +orderedStops : List<PickStop>
+    +totalDistance : int
+  }
+
+  interface SequencingStrategy {
+    +sequence(stops:List<PickStop>, calc:DistanceCalculator) : List<PickStop>
+  }
+
+  class DeterministicSweep <<Strategy A>> {
+    +sequence(stops, calc) : List<PickStop>
+  }
+  class NearestNeighbour <<Strategy B>> {
+    +sequence(stops, calc) : List<PickStop>
+  }
+
+  SequencingStrategy <|.. DeterministicSweep
+  SequencingStrategy <|.. NearestNeighbour
+}
+
+' ======================
+' Infrastructure (repositories already in your project)
+' ======================
+package infrastructure {
+  class Warehouses {
+    +getOrCreateWarehouse(warehouseId:String) : Warehouse
+  }
+  class Warehouse {
+    +getAllBays() : List<Bay>
+    +getBaysInAisle(aisleId:String) : List<Bay>
+  }
+  class Bay {
+    +warehouseId : String
+    +aisleId : String
+    +bayId : String
+    +capacityBoxes : int
+  }
+}
+
+' ======================
+' Dependencies / Flow
+' ======================
+ui.PickPathUI --> controller.PickPathController : user action
+controller.PickPathController --> application.PickingPlanService : orchestrates
+application.PickingPlanService --> infrastructure.Warehouses : resolve/validate bays
+application.PickingPlanService --> domain.SequencingStrategy : choose strategy
+application.PickingPlanService --> domain.DistanceCalculator : use
+application.PickingPlanService --> domain.PickPath : return
+
+domain.PickStop --> infrastructure.Bay : identifies (warehouseId,aisle,bay)
+
+' ======================
+' >>> Added/Refined Associations & Multiplicities <<<
+' ======================
+
+' UI dependencies to DTOs/domain
+ui.PickPathUI ..> application.PickRequest : uses
+ui.PickPathUI ..> domain.PickPath : renders
+
+' Controller dependencies to DTOs
+controller.PickPathController ..> application.PickRequest : consumes
+controller.PickPathController ..> application.PickResponse : returns
+
+' Use-case uses domain types explicitly
+application.PickingPlanService ..> domain.Allocation : builds from
+application.PickingPlanService ..> domain.PickStop : builds
+' (return already shown above)
+
+' Request/Response compositions
+application.PickRequest *-- "1..*" domain.Allocation : allocations
+application.PickResponse *-- "0..2" domain.PickPath : paths (A,B)
+
+' Path contains ordered stops
+domain.PickPath *-- "1..*" domain.PickStop : orderedStops
+
+' Strategy uses calculator
+domain.SequencingStrategy ..> domain.DistanceCalculator : uses
+domain.DeterministicSweep ..> domain.DistanceCalculator : uses
+domain.NearestNeighbour ..> domain.DistanceCalculator : uses
+
+' PickStop derives a coordinate value
+domain.PickStop ..> domain.Coordinate : coord()
+
+' Calculator owns an origin coordinate (value object)
+domain.DistanceCalculator *-- "1" domain.Coordinate : origin
+
+' Repository aggregates warehouses; warehouse composes bays
+infrastructure.Warehouses o-- "1..*" infrastructure.Warehouse : manages
+infrastructure.Warehouse *-- "1..*" infrastructure.Bay : contains
+
+@enduml

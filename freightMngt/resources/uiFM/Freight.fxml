@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+
+<BorderPane xmlns="http://javafx.com/javafx"
+            xmlns:fx="http://javafx.com/fxml"
+            fx:controller="uiFM.FreightGUIController"
+            style="-fx-background-color: #e0f7fa;">
+
+    <padding>
+        <Insets top="20" right="20" bottom="20" left="20"/>
+    </padding>
+
+    <center>
+        <StackPane>
+            <VBox alignment="CENTER" spacing="20" minHeight="400" minWidth="350">
+                <!-- Main Title -->
+                <Label text="Freight Management"
+                       style="-fx-font-size: 32px; -fx-font-weight: bold; -fx-text-fill: #00695c; -fx-padding: 0 0 15 0;"/>
+
+                <!-- Hidden status label for controller -->
+                <Label fx:id="lblStatus" text="" style="-fx-font-size: 12px; -fx-text-fill: #666;" visible="false" managed="false"/>
+
+                <Button text="Plan New Route (Plan A Route)"
+                        onAction="#handlePlanRoute"
+                        prefWidth="300" minWidth="300" maxWidth="300"
+                        style="-fx-font-size: 14px; -fx-base: #4CAF50;"/>
+
+                <Button text="Assemble &amp; Assign Train to Route"
+                        onAction="#handleAssembleTrain"
+                        prefWidth="300" minWidth="300" maxWidth="300"
+                        style="-fx-font-size: 14px; -fx-base: #2196F3;"/>
+
+                <Button text="Schedule Trains"
+                        onAction="#handleSchedule"
+                        prefWidth="300" minWidth="300" maxWidth="300"
+                        style="-fx-font-size: 14px; -fx-base: #FF9800;"/>
+
+                <Button text="Dispatch Trains"
+                        onAction="#handleDispatch"
+                        prefWidth="300" minWidth="300" maxWidth="300"
+                        style="-fx-font-size: 14px; -fx-base: #FF5722;"/>
+            </VBox>
+        </StackPane>
+    </center>
+
+    <bottom>
+        <HBox alignment="CENTER" style="-fx-padding: 10 20 10 20; -fx-background-color: white; -fx-border-color: #ccc; -fx-border-width: 1 0 0 0;">
+            <Button text="Back to Menu" onAction="#handleVoltar"
+                    style="-fx-font-size: 13px; -fx-padding: 8 35; -fx-background-color: #4CAF50; -fx-text-fill: white; -fx-cursor: hand;"/>
+        </HBox>
+    </bottom>
+
+</BorderPane>
+

@@ -1,0 +1,133 @@
+@startuml
+
+skinparam monochrome true
+skinparam packageStyle rect
+skinparam defaultFontName FG Virgil
+skinparam shadowing false
+
+actor "Route Planner" as Planner
+participant ":RiskAwarePathUI" as UI
+participant ":RiskAwarePathController" as CTRL
+participant ":WMSRepository" as REPO
+participant "WMSRepository\n:WMSRepository" as SINGLETON
+participant "stations\n:Stations" as STATIONS
+participant "graph\n:MapGraph" as GRAPH
+participant ":RiskAwarePathService" as SVC
+participant "pathResult\n:PathResult" as RESULT
+participant "RiskAwarePathMapper" as MAPPER
+participant "dto\n:RiskAwarePathDTO" as DTO
+
+activate Planner
+    Planner -> UI : asks to perform risk-aware shortest path
+    activate UI
+
+    UI -> CTRL**: create()
+    activate CTRL
+        CTRL -> REPO : getInstance()
+        activate REPO
+            REPO --> CTRL : repository
+        deactivate REPO
+
+        CTRL -> SINGLETON : getStations()
+        activate SINGLETON
+            SINGLETON --> CTRL : stations
+        deactivate SINGLETON
+
+        CTRL -> STATIONS : getMapGraph()
+        activate STATIONS
+            STATIONS --> CTRL : graph
+        deactivate STATIONS
+    deactivate CTRL
+
+    UI -> CTRL : getStationsList()
+    activate CTRL
+        CTRL -> GRAPH : vertices()
+        activate GRAPH
+            GRAPH --> CTRL : listVertices
+        deactivate GRAPH
+        CTRL --> UI : stationMap
+    deactivate CTRL
+
+    UI --> Planner : displays list of all stations
+
+    Planner -> UI : inputs Source ID
+    UI -> CTRL : stationExists(sourceId)
+    activate CTRL
+        CTRL -> CTRL : getStationById(sourceId)
+        CTRL --> UI : true/false
+    deactivate CTRL
+
+    UI -> CTRL : getStationName(sourceId)
+    activate CTRL
+    CTRL --> UI : stationName
+    deactivate CTRL
+
+        ' --- SELECT DESTINATION ---
+
+            Planner -> UI : inputs Destination ID
+            UI -> CTRL : stationExists(destId)
+            activate CTRL
+                CTRL -> CTRL : getStationById(destId)
+                CTRL --> UI : true/false
+            deactivate CTRL
+
+            UI -> CTRL : getStationName(destId)
+            activate CTRL
+            CTRL --> UI : stationName
+            deactivate CTRL
+
+        ' --- CONFIRMATION ---
+        UI --> Planner : shows Source/Dest summary
+        Planner -> UI : confirms calculation
+
+        ' --- CALCULATION ---
+        UI -> CTRL : getRiskAwarePath(sourceId, destId)
+        activate CTRL
+
+            CTRL -> CTRL : vSource = getStationById(sourceId)
+            CTRL -> CTRL : vDest = getStationById(destId)
+
+            CTRL -> SVC : calculateShortestPath(graph, vSource, vDest)
+            activate SVC
+
+                note right of SVC
+                    <b>Bellman-Ford Algorithm</b>
+                    1. Init distances
+                    2. Relax edges (V-1 times)
+                    3. Check Negative Cycles
+                end note
+
+                SVC -> GRAPH : numVertices()
+
+                loop V-1 times
+                    SVC -> GRAPH : outgoingEdges(u)
+                end
+
+                loop check cycles
+                    SVC -> GRAPH : outgoingEdges(u)
+                end
+
+                SVC -> RESULT**: create(path, cost, hasCycle)
+                SVC --> CTRL : pathResult
+            deactivate SVC
+
+            CTRL -> MAPPER : toDTO(pathResult, sourceId, destId)
+            activate MAPPER
+                MAPPER -> DTO**: create(...)
+                MAPPER --> CTRL : riskAwarePathDTO
+            deactivate MAPPER
+
+            CTRL --> UI : riskAwarePathDTO
+        deactivate CTRL
+
+        ' --- DISPLAY RESULT ---
+        UI -> DTO : toString()
+        activate DTO
+        DTO --> UI : formattedString
+        deactivate DTO
+
+        UI --> Planner : displays path, cost or negative cycle warning
+
+deactivate UI
+deactivate Planner
+@enduml

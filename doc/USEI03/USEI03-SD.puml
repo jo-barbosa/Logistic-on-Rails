@@ -1,0 +1,176 @@
+@startuml
+skinparam packageStyle rectangle
+skinparam shadowing false
+autonumber
+
+actor "WarehousePlanner" as PLANNER
+participant ":PickingPlanUI" as UI
+participant ":PickingPlanController" as CTRL
+participant ":WMSRepository" as REPO
+participant "WMSRepository\n:WMSRepository" as SINGLETON
+participant ":PackingService" as SERVICE
+participant "PackingHeuristic" as HEURISTIC_ENUM
+participant "order:Order" as ORDER
+participant "orderLine:OrderLine" as ORDERLINE
+participant "box:Box" as BOX
+participant "fragment:PickFragment" as FRAGMENT
+participant ":PickingPlan" as PLAN
+participant "trolley:Trolley" as TROLLEY
+participant "PickingPlanMapper" as MAPPER
+participant ":PickingPlanDTO" as DTO_INSTANCE
+
+activate PLANNER
+    PLANNER -> UI : asks to generate picking plan
+    activate UI
+
+    UI -> CTRL**: create(warehouseId)
+    activate CTRL
+
+    CTRL -> SINGLETON : getOrdersMapForWarehouse(warehouseId)
+    activate SINGLETON
+    SINGLETON --> CTRL : ordersMap
+    deactivate SINGLETON
+    CTRL --> UI : boolean (true if orders exist)
+        UI -> CTRL : getAllocatedOrders()
+        activate CTRL
+        CTRL -> SINGLETON : getOrdersMapForWarehouse(warehouseId)
+        activate SINGLETON
+        SINGLETON --> CTRL : ordersMap
+        deactivate SINGLETON
+        CTRL --> UI : allocatedOrders
+        deactivate CTRL
+        UI --> PLANNER : displays available allocated orders with numbers
+        loop Until user enters 0 to finish
+            PLANNER -> UI : inputs order numbers
+            UI --> PLANNER : for each selected order, asks to dispatch full (f) or partial (p)
+            loop For each selected order
+                PLANNER -> UI : inputs choice (f or p)
+                alt choice is "p" (partial)
+                    UI --> PLANNER : displays order lines with numbers
+                    PLANNER -> UI : inputs line numbers (e.g., 1)
+                    UI -> CTRL : createPartialOrder(order, selectedLineIndices)
+                    activate CTRL
+                    CTRL -> ORDER : getOrderLines()
+                    activate ORDER
+                    ORDER --> CTRL : orderLines
+                    deactivate ORDER
+                    loop For each index in selectedLineIndices
+                        CTRL -> ORDER : addOrderLine(orderLines.get(index))
+                        activate ORDER
+                        deactivate ORDER
+                    end loop
+                    CTRL --> UI : partialOrder
+                    deactivate CTRL
+                    UI -> UI : adds partialOrder to selectedOrders map with order.getOrderId()
+                else choice is "f" (full)
+                    UI -> UI : adds order to selectedOrders map with order.getOrderId()
+                end
+            end loop
+        end loop
+        UI --> PLANNER : asks for maximum trolley capacity (C)
+        PLANNER -> UI : inputs capacity (C)
+        UI -> CTRL : getAvailableHeuristics()
+        activate CTRL
+        CTRL -> HEURISTIC_ENUM : getAvailableHeuristics()
+        activate HEURISTIC_ENUM
+        HEURISTIC_ENUM --> CTRL : availableHeuristics
+        deactivate HEURISTIC_ENUM
+        CTRL --> UI : availableHeuristics
+        deactivate CTRL
+        UI --> PLANNER : displays available packing heuristics
+        PLANNER -> UI : selects heuristic (H)
+        UI --> PLANNER : displays C, H, and asks for confirmation
+        PLANNER -> UI : confirms
+        UI -> CTRL : generatePickingPlan(C, H, selectedOrders)
+        activate CTRL
+        CTRL -> SERVICE**: create()
+        CTRL -> SERVICE : prepareFragments(selectedOrders, H)
+        activate SERVICE
+        loop For each order in selectedOrders
+            SERVICE -> ORDER : getOrderLines()
+            activate ORDER
+            ORDER --> SERVICE : orderLines
+            deactivate ORDER
+            loop For each orderLine in orderLines
+                SERVICE -> ORDERLINE : getPicks()
+                activate ORDERLINE
+                ORDERLINE --> SERVICE : picks (Map<Box, Integer>)
+                deactivate ORDERLINE
+                loop For each pick in picks
+                    SERVICE -> BOX : getBoxId()
+                    activate BOX
+                    BOX --> SERVICE : boxId
+                    deactivate BOX
+                    SERVICE -> BOX : getAisleId()
+                    activate BOX
+                    BOX --> SERVICE : aisleId
+                    deactivate BOX
+                    SERVICE -> BOX : getBayId()
+                    activate BOX
+                    BOX --> SERVICE : bayId
+                    deactivate BOX
+                    SERVICE -> SINGLETON : getUnitWeight(sku)
+                    activate SINGLETON
+                    SINGLETON --> SERVICE : unitWeight
+                    deactivate SINGLETON
+                    SERVICE -> FRAGMENT**: create(orderId, lineNo, sku, qty, boxId, aisleId, bayId)
+                    activate FRAGMENT
+                    FRAGMENT -> FRAGMENT : calculateWeight(unitWeight)
+                    deactivate FRAGMENT
+                end loop
+            end loop
+        end loop
+        SERVICE -> SERVICE : applySorting(fragments, H)
+        SERVICE --> CTRL : preparedFragments
+        deactivate SERVICE
+        CTRL -> SERVICE : pack(preparedFragments, C, H)
+        activate SERVICE
+        SERVICE -> PLAN**: create(H)
+        deactivate PLAN
+        alt preparedFragments is not empty
+            SERVICE -> TROLLEY**: create(capacity)
+            activate TROLLEY
+            SERVICE -> PLAN : addTrolley(trolley)
+            deactivate TROLLEY
+        end
+        SERVICE -> SERVICE : applySorting(preparedFragments, H)
+        SERVICE -> SERVICE : fragmentsToProcess = new LinkedList<>(preparedFragments)
+        loop While fragmentsToProcess is not empty
+            SERVICE -> SERVICE : fragment = fragmentsToProcess.pollFirst()
+            SERVICE -> SERVICE : targetTrolley = findOrAddTrolley(plan, fragment, C, H)
+            alt targetTrolley is not null
+                alt targetTrolley.canFit(fragment)
+                    SERVICE -> TROLLEY : addFragment(fragment)
+                    activate TROLLEY
+                    TROLLEY -> TROLLEY : updateCurrentWeight(fragment.weight)
+                    deactivate TROLLEY
+                else
+                    SERVICE -> SERVICE : remainder = applyCapacityRule(targetTrolley, fragment, C, plan, H)
+                    alt remainder is not null
+                        SERVICE -> SERVICE : fragmentsToProcess.addFirst(remainder)
+                    end
+                end
+            else
+                SERVICE -> TROLLEY**: create(capacity)
+                activate TROLLEY
+                SERVICE -> TROLLEY : targetTrolley
+                deactivate TROLLEY
+            end
+        end loop
+        SERVICE --> CTRL : pickingPlan
+        deactivate SERVICE
+        CTRL -> CTRL : bays = extractBays(pickingPlan)
+        CTRL -> SINGLETON : setPickPathBays(bays)
+        activate SINGLETON
+        deactivate SINGLETON
+        CTRL -> MAPPER : toDTO(pickingPlan)
+        activate MAPPER
+        MAPPER -> DTO_INSTANCE**: create(pickingPlan)
+        MAPPER --> CTRL : pickingPlanDTO
+        deactivate MAPPER
+        CTRL --> UI : pickingPlanDTO
+        deactivate CTRL
+        UI --> PLANNER : displays picking plan results
+deactivate UI
+deactivate PLANNER
+@enduml

@@ -1,0 +1,92 @@
+@startuml
+skinparam packageStyle rectangle
+skinparam shadowing false
+autonumber
+
+actor "OperationsPlanner" as Planner
+participant ":RadiusSearchUI" as UI
+participant ":RadiusSearchController" as Controller
+participant ":RadiusSearchService" as Service
+participant ":WMSRepository" as Repo
+participant "stations:Stations" as Stations
+participant "stationTree:KDTree<Station>" as KDTree
+participant "HaversineDist" as HaversineDist
+participant "resultTree:AVL<RadiusSearchResultKeyDTO>" as AVL
+participant "key:RadiusSearchResultKeyDTO" as KeyDTO
+participant "summary:DensitySummaryDTO" as Summary
+participant ":RadiusSearchMapper" as Mapper
+participant "finalResult:RadiusSearchResultDTO" as Result
+
+activate Planner
+Planner -> UI : asks to perform radius search
+activate UI
+
+     UI --> Planner : asks for target Latitude (lat)
+        Planner -> UI : inputs Latitude (lat)
+        UI --> Planner : asks for target Longitude (lon)
+        Planner -> UI : inputs Longitude (lon)
+        UI --> Planner : asks for Radius in km (radiusKm)
+        Planner -> UI : inputs Radius in km (radiusKm)
+        UI --> Planner : displays lat,lon and radiusKm and asks for confirmation
+        Planner -> UI : confirms
+
+    UI -> Controller : create()
+    activate Controller
+
+        Controller -> Service : create()
+
+            activate Service
+                Service -> Repo : getInstance()
+
+                activate Repo
+                Repo --> Service : WMSRepository
+                Service -> Repo : getStations()
+                Repo --> Service : stations
+                deactivate Repo
+
+                Service -> Stations : getKDTStation()
+                activate Stations
+                Stations --> Service : stationTree
+                deactivate Stations
+
+                Service -> Mapper ** : create()
+
+                Service -> KDTree : findInRadius(lat, lon, radiusKm)
+                activate KDTree
+                    KDTree -> HaversineDist : distance(targetCoords, stationCoords)
+                    activate HaversineDist
+                        HaversineDist --> KDTree : distance
+                    deactivate HaversineDist
+                    KDTree --> Service : stationsList: List<Station>
+                deactivate KDTree
+
+            Service -> AVL ** : create()
+            Service -> Summary ** : create()
+
+            loop for each station in stationsList
+                Service -> HaversineDist : distance(lat, lon, stationY, stationX)
+                activate HaversineDist
+                HaversineDist --> Service : distance
+                deactivate HaversineDist
+
+                Service -> KeyDTO ** : create(distKm, station.getName())
+                Service -> AVL : insert(key)
+                Service -> Summary : addStation(station)
+            end
+
+            Service -> Mapper : toRadiusSearchResultDTO(resultTree, summary)
+            activate Mapper
+            Mapper -> Result ** : create(resultTree, summary)
+            Mapper --> Service : finalResult
+            deactivate Mapper
+            Service --> Controller : finalResult
+        deactivate Service
+
+
+    Controller --> UI : finalResult
+    deactivate Controller
+
+    UI --> Planner : display results
+    deactivate UI
+
+@enduml

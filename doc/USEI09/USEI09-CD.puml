@@ -1,0 +1,126 @@
+@startuml USEI09-CD
+
+skinparam packageStyle rectangle
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+
+' ==========================
+' UI / Bootstrap
+' ==========================
+package ui {
+  class TUIMain {
+    - {static} nearestSearchUI : NearestSearchUI
+    + {static} main(args : String[]) : void
+    - {static} bootstrapNearestSearch() : void
+  }
+
+  class NearestSearchUI {
+    - controller : NearestSearchController
+    + NearestSearchUI(controller : NearestSearchController)
+    + runNearestSearch() : void
+  }
+}
+
+' ==========================
+' Controller
+' ==========================
+package controller {
+  class NearestSearchController {
+    - nearestSearchService : NearestSearchService
+    + NearestSearchController(service : NearestSearchService)
+    + nearestSearch(lat : double, lon : double, n : int, timeZoneFilter : String) : List<StationDistDTO>
+  }
+}
+
+' ==========================
+' Service Layer
+' ==========================
+package service {
+  class NearestSearchService {
+    - stationTree : KDTree<Station>
+    + NearestSearchService(stationTree : KDTree<Station>)
+    + findNearestN(lat : double, lon : double, n : int, timeZoneFilter : String) : List<StationDistDTO>
+  }
+
+  class HaversineDist {
+    + {static} distance(lat1 : double, lon1 : double, lat2 : double, lon2 : double) : double
+  }
+}
+
+' ==========================
+' Domain & Data Loading
+' ==========================
+package domain {
+  class Station implements KDTreeNodeInterface {
+    - name : String
+    - country : String
+    - timeZone : String
+    - latitude : double
+    - longitude : double
+    + getPoint() : Point2D.Double
+    + getTimeZone() : String
+  }
+
+  interface KDTreeNodeInterface {
+    + getPoint() : Point2D.Double
+  }
+
+  class Stations {
+    - avlByLatitude : AVL<IndexNode<Double, Station>>
+    - avlByLongitude : AVL<IndexNode<Double, Station>>
+    + getAvlByLatitude() : AVL
+    + getAvlByLongitude() : AVL
+  }
+}
+
+package dataLoader {
+  class DataLoader {
+    + loadStations() : void
+    + getStations() : Stations
+  }
+}
+
+package dto {
+  class StationDistDTO {
+    - name : String
+    - distanceKm : double
+    - country : String
+    - isCity : boolean
+  }
+}
+
+' ==========================
+' Data Structures
+' ==========================
+package trees {
+  class "KDTree<E>" as KDTree {
+    - root : KDNode<E>
+    + buildFromSortedLists(sortedByX : List<E>, sortedByY : List<E>) : void
+    + findNearestN(targetLat : double, targetLon : double, n : int) : List<E>
+  }
+}
+
+' ==========================
+' Relationships
+' ==========================
+
+' UI & Bootstrap
+ui.TUIMain ..> dataLoader.DataLoader : uses (bootstrap)
+ui.TUIMain ..> domain.Stations : uses (bootstrap)
+ui.TUIMain ..> trees.KDTree : builds (bootstrap)
+ui.TUIMain ..> service.NearestSearchService : creates
+ui.TUIMain --> ui.NearestSearchUI : creates & calls
+
+ui.NearestSearchUI --> controller.NearestSearchController : uses
+
+' Controller & Service
+controller.NearestSearchController --> service.NearestSearchService : uses
+service.NearestSearchService --> trees.KDTree : uses (findNearestN)
+service.NearestSearchService ..> service.HaversineDist : uses
+service.NearestSearchService ..> dto.StationDistDTO : creates
+service.NearestSearchService ..> domain.Station : reads
+
+' Domain
+trees.KDTree o-- domain.Station : stores
+
+@enduml

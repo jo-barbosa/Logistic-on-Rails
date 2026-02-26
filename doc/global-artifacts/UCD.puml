@@ -1,0 +1,66 @@
+@startuml
+left to right direction
+
+' --- Actors ---
+rectangle "System Actors" {
+  actor "TerminalOperator"
+  actor "WarehousePlanner"
+  actor Picker
+  actor "QualityOperator"
+  actor "TrafficDispatcher"
+  actor "FreightManager"
+  actor "Analyst"
+  actor "OperationsPlanner"
+}
+
+' --- UC ---
+rectangle "Use Cases" {
+
+  ' --- BDDAD ---
+  usecase "USBD05 - List segments" as USBD05
+  usecase "USBD10 - List wagons" as USBD10
+  usecase "USBD16 - Min length of double track segments" as USBD16
+  usecase "USBD24 - List all endpoints of a planned train route" as USBD24
+  usecase "USBD26 - Wagons not used in any train in a period" as USBD26
+  usecase "USBD28 - Locomotives of an operator that support multiple gauges" as USBD28
+  usecase "USBD30 - Facilities with grain silos but no warehouses" as USBD30
+
+  ' --- ESINF ---
+  usecase "USEI01 - Wagons Unloading (Inventory replenishment)" as USEI01
+  usecase "USEI02 - Order Eligibility & Allocation" as USEI02
+  usecase "USEI03 - Picking Plans" as USEI03
+  usecase "USEI04 - Pick Path Sequencing" as USEI04
+  usecase "USEI05 - Returns & Quarantine" as USEI05
+  usecase "USEI06 - Time‑Zone Index and Windowed Queries" as USEI06
+  usecase "USEI08 - Search by geographical area (rectangle) with filters" as USEI08
+  usecase "USEI09 - Nearest‑N with filters" as USEI09
+  usecase "USEI10 - Radius search and density summary" as USEI10
+
+  ' --- LAPR3 ---
+  usecase "USLP02 - Create TUI" as USLP02
+  usecase "USPL03 - Calculate estimated travel time" as USPL03
+  usecase "USLP07 - Manual train scheduler & ETAs/crossings" as USLP07
+}
+' --- Relationships ---
+WarehousePlanner -- USBD05
+WarehousePlanner -- USBD10
+WarehousePlanner -- USBD16
+WarehousePlanner -- USBD24
+WarehousePlanner -- USBD26
+WarehousePlanner -- USBD28
+WarehousePlanner -- USBD30
+
+TerminalOperator -- USEI01
+WarehousePlanner -- USEI02
+WarehousePlanner -- USEI03
+Picker -- USEI04
+QualityOperator -- USEI05
+WarehousePlanner -- USEI06
+WarehousePlanner -- USEI08
+Analyst -- USEI09
+OperationsPlanner -- USEI10
+
+WarehousePlanner -- USLP02
+TrafficDispatcher -- USPL03
+FreightManager -- USLP07
+@enduml

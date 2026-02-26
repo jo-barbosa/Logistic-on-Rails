@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ListView?>
+<?import javafx.scene.control.SplitPane?>
+<?import javafx.scene.control.TableColumn?>
+<?import javafx.scene.control.TableView?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.VBox?>
+
+<BorderPane xmlns="http://javafx.com/javafx"
+            xmlns:fx="http://javafx.com/fxml"
+            fx:controller="uiFM.PlanARouteGUIController"
+            prefHeight="600.0" prefWidth="900.0">
+
+    <top>
+        <VBox spacing="10" alignment="CENTER_LEFT" style="-fx-background-color: #eee; -fx-padding: 15;">
+            <Label text="Plan A Route" style="-fx-font-size: 24px; -fx-font-weight: bold;"/>
+            <Label fx:id="lblStatus" text="Select a freight to add to the route." textFill="blue"/>
+        </VBox>
+    </top>
+
+    <center>
+        <SplitPane dividerPositions="0.5">
+            <VBox spacing="10" style="-fx-padding: 10;">
+                <Label text="Available Freights" style="-fx-font-weight: bold;"/>
+                <TableView fx:id="tableFreights" VBox.vgrow="ALWAYS">
+                    <columns>
+                        <TableColumn fx:id="colId" text="ID" prefWidth="50"/>
+                        <TableColumn fx:id="colAction" text="Action / Description" prefWidth="300"/>
+                    </columns>
+                </TableView>
+                <Button text="Add to Route (Add Step) ->" onAction="#handleAddToRoute"
+                        maxWidth="Infinity" style="-fx-background-color: #4CAF50; -fx-text-fill: white;"/>
+            </VBox>
+
+            <VBox spacing="10" style="-fx-padding: 10;">
+                <Label text="Route Steps" style="-fx-font-weight: bold;"/>
+                <ListView fx:id="listSteps" VBox.vgrow="ALWAYS"/>
+
+                <Label text="Timeline" style="-fx-font-weight: bold;"/>
+                <ListView fx:id="listTimeline" prefHeight="150"/>
+            </VBox>
+        </SplitPane>
+    </center>
+
+    <bottom>
+        <HBox spacing="20" alignment="CENTER" style="-fx-padding: 10 20 10 20; -fx-background-color: white; -fx-border-color: #ccc; -fx-border-width: 1 0 0 0;">
+            <Button text="Back to Freight Menu" onAction="#handleVoltar"
+                    style="-fx-font-size: 13px; -fx-padding: 8 35; -fx-background-color: #4CAF50; -fx-text-fill: white; -fx-cursor: hand;"/>
+            <Button text="Finish and Save Route" onAction="#handleFinish"
+                    style="-fx-font-size: 14px; -fx-font-weight: bold; -fx-padding: 10 30; -fx-background-color: #2196F3; -fx-text-fill: white; -fx-cursor: hand;"/>
+        </HBox>
+    </bottom>
+
+</BorderPane>

@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.SplitPane?>
+<?import javafx.scene.control.TableColumn?>
+<?import javafx.scene.control.TableView?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.VBox?>
+
+<BorderPane xmlns="http://javafx.com/javafx"
+            xmlns:fx="http://javafx.com/fxml"
+            fx:controller="uiFM.ScheduleGUIController"
+            prefHeight="700.0" prefWidth="1100.0">
+
+    <top>
+        <VBox spacing="10" alignment="CENTER_LEFT" style="-fx-background-color: #eee; -fx-padding: 15;">
+            <Label text="Schedule Trains" style="-fx-font-size: 24px; -fx-font-weight: bold;"/>
+            <Label fx:id="lblStatus" text="Select a planned train route to schedule." textFill="blue"/>
+        </VBox>
+    </top>
+
+    <center>
+        <SplitPane dividerPositions="0.55">
+            <!-- Left side: Planned Train Routes -->
+            <VBox spacing="10" style="-fx-padding: 10;">
+                <Label text="Planned Train Routes" style="-fx-font-weight: bold; -fx-font-size: 16px;"/>
+                <TableView fx:id="tablePlannedRoutes" VBox.vgrow="ALWAYS">
+                    <columns>
+                        <TableColumn fx:id="colRouteId" text="Route ID" prefWidth="80"/>
+                        <TableColumn fx:id="colRouteInfo" text="Route Description" prefWidth="200"/>
+                        <TableColumn fx:id="colTrainInfo" text="Train Info" prefWidth="200"/>
+                    </columns>
+                </TableView>
+
+                <Label text="Scheduling Actions" style="-fx-font-weight: bold; -fx-font-size: 14px; -fx-padding: 10 0 0 0;"/>
+                <Button text="Schedule Automatically" onAction="#handleScheduleAutomatic"
+                        maxWidth="Infinity" style="-fx-background-color: #2196F3; -fx-text-fill: white; -fx-font-size: 13px;"/>
+                <Button text="Schedule Manually (Build Path)" onAction="#handleScheduleManual"
+                        maxWidth="Infinity" style="-fx-background-color: #FF9800; -fx-text-fill: white; -fx-font-size: 13px;"/>
+            </VBox>
+
+            <!-- Right side: Active Schedules -->
+            <VBox spacing="10" style="-fx-padding: 10;">
+                <Label text="Active Schedules" style="-fx-font-weight: bold; -fx-font-size: 16px;"/>
+                <TableView fx:id="tableSchedules" VBox.vgrow="ALWAYS">
+                    <columns>
+                        <TableColumn fx:id="colScheduleId" text="Schedule ID" prefWidth="100"/>
+                        <TableColumn fx:id="colScheduleInfo" text="Schedule Details" prefWidth="400"/>
+                    </columns>
+                </TableView>
+            </VBox>
+        </SplitPane>
+    </center>
+
+    <bottom>
+        <HBox spacing="20" alignment="CENTER" style="-fx-padding: 10 20 10 20; -fx-background-color: white; -fx-border-color: #ccc; -fx-border-width: 1 0 0 0;">
+            <Button text="Back to Freight Menu" onAction="#handleVoltar"
+                    style="-fx-font-size: 13px; -fx-padding: 8 35; -fx-background-color: #4CAF50; -fx-text-fill: white; -fx-cursor: hand;"/>
+        </HBox>
+    </bottom>
+
+</BorderPane>
+

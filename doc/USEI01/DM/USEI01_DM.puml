@@ -1,0 +1,53 @@
+@startuml
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+left to right direction
+hide methods
+hide circle
+allowmixing
+
+actor "Terminal Operator" as TO
+
+class UnloadService {
+}
+class DispatchService {
+}
+class RelocationService {
+}
+class WMSRepository {
+}
+class Warehouses {
+}
+class Warehouse {
+}
+class Wagons {
+}
+class Wagon {
+}
+class Bay {
+}
+class Box {
+}
+
+TO --> UnloadService : uses
+TO --> DispatchService : uses
+TO --> RelocationService : uses
+UnloadService --> WMSRepository : uses
+DispatchService --> WMSRepository : uses
+RelocationService --> WMSRepository : uses
+Wagons --> Wagon : contains
+UnloadService --> Box : unloads
+Warehouse --> Bay : contains
+Warehouse --> Box : tracks
+Wagon --> Box : contains
+Bay --> Box : contains
+WMSRepository --> Warehouses : contains
+WMSRepository --> Wagons : contains
+DispatchService --> Box : dispatch
+RelocationService --> Box : moves
+Warehouses --> Warehouse : contains
+
+
+@enduml

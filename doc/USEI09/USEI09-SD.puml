@@ -1,0 +1,85 @@
+@startuml USEI09-SD
+
+skinparam sequenceMessageAlign center
+autonumber
+
+actor "User" as User
+participant "TUIMain" as Main
+participant "DataLoader" as Loader
+participant "Stations" as Stats
+participant "KDTree<Station>" as Tree
+participant "NearestSearchService" as Svc
+participant "NearestSearchController" as Ctrl
+participant "NearestSearchUI" as UI
+
+' --- Bootstrap Phase ---
+group Bootstrap (App Startup)
+    Main -> Loader: loadStations()
+    activate Loader
+    Loader -> Stats: (load data)
+    deactivate Loader
+
+    Main -> Loader: getStations()
+    activate Loader
+    Loader --> Main: stations
+    deactivate Loader
+
+    Main -> Stats: getAvlByLongitude()
+    Main -> Stats: getAvlByLatitude()
+
+    note right of Main: Main extracts sorted lists\nfrom IndexNodes
+
+    Main -> Tree: buildFromSortedLists(sortedByX, sortedByY)
+    activate Tree
+    Tree --> Main: (tree built)
+    deactivate Tree
+
+    Main -> Svc: new(tree)
+    Main -> Ctrl: new(service)
+    Main -> UI: new(controller)
+end
+
+' --- Execution Phase ---
+User -> Main: Select Option 9
+Main -> UI: runNearestSearch()
+activate UI
+
+UI -> User: Ask lat, lon, N, timeZone
+User -> UI: Input data
+
+UI -> Ctrl: nearestSearch(lat, lon, n, timeZone)
+activate Ctrl
+
+Ctrl -> Svc: findNearestN(lat, lon, n, timeZone)
+activate Svc
+
+Svc -> Tree: findNearestN(lat, lon, n)
+activate Tree
+Tree -> Tree: recursive search\n(heap + pruning)
+Tree --> Svc: List<Station> candidates
+deactivate Tree
+
+participant "HaversineDist" as Hav
+
+loop for each candidate
+    Svc -> Svc: check timeZone filter
+    opt pass filter
+        Svc -> Hav: distance(lat, lon, stationLat, stationLon)
+        activate Hav
+        Hav --> Svc: distanceKm
+        deactivate Hav
+        Svc -> Svc: create DTO
+    end
+end
+
+Svc -> Svc: sort DTOs by distance
+Svc --> Ctrl: List<StationDistDTO>
+deactivate Svc
+
+Ctrl --> UI: List<StationDistDTO>
+deactivate Ctrl
+
+UI --> User: Show nearest stations
+deactivate UI
+
+@enduml

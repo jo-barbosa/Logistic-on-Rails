@@ -1,0 +1,75 @@
+@startuml
+skinparam style strictuml
+skinparam monochrome true
+skinparam packageStyle rectangle
+
+package "ui" {
+    class UpgradeUI<V, E extends GraphWeight> {
+        - controller : UpgradeController<V, E>
+        + run() : void
+        - displayUpgradeOrder(result : UpgradePlanResult) : void
+        - displayCycleError(result : UpgradePlanResult) : void
+    }
+}
+
+package "controller" {
+    class UpgradeController<V, E extends GraphWeight> {
+        - networkGraph : Graph<V, E>
+        + UpgradeController(networkGraph : Graph<V, E>)
+        + getUpgradeSchedule() : UpgradePlanResult<V, E>
+    }
+}
+
+package "graphs" {
+    interface Graph<V, E extends GraphWeight> {
+        + vertices() : ArrayList<V>
+        + adjVertices(v : V) : Collection<V>
+        + inDegree(v : V) : int
+        + edges() : Collection<Edge<V, E>>
+    }
+
+    interface GraphWeight {
+        + getDistance() : double
+        + getCapacity() : int
+        + getCost() : double
+    }
+
+    class UpgradePlanner {
+        + {static} computeUpgradeSchedule(graph : Graph) : UpgradePlanResult
+        - {static} dfsVisit(graph, u, states, stack, result) : boolean
+        - {static} identifyCycleDetails(graph, result) : void
+    }
+
+    class UpgradePlanResult<V, E extends GraphWeight> {
+        + upgradeOrder : List<V>
+        + stationsInCycles : Set<V>
+        + cycleLinks : List<Edge<V, E>>
+        + hasCycles : boolean
+    }
+
+    class Edge<V, E extends GraphWeight> {
+        - vOrig : V
+        - vDest : V
+        - weight : E
+        + getVOrig() : V
+        + getVDest() : V
+        + getWeight() : E
+    }
+
+    enum NodeState <<enumeration>> {
+        UNVISITED
+        VISITING
+        VISITED
+    }
+}
+
+' Relationships
+UpgradeUI o-- UpgradeController : uses
+UpgradeController o-- Graph : manages
+UpgradePlanner ..> UpgradePlanResult : creates
+UpgradePlanner ..> NodeState : uses
+UpgradePlanResult o-- Edge : contains
+Graph ..> Edge : uses
+Edge ..> GraphWeight : uses
+
+@enduml

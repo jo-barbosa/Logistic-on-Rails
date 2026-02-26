@@ -1,0 +1,61 @@
+@startuml USEI08-SearchByRectangle-SingleRect (revised)
+
+actor Planner as U
+boundary "RectangleSearchController" as API
+control "RectangleSearchService" as SRV
+entity "KDTree\n(built in USEI07)" as TREE
+entity "KDNode" as NODE
+collections "Result[]\n(results)" as RESULTS
+
+U -> API : searchByRectangle(rect, filters)
+API -> SRV : searchByRectangle(rect, filters)
+
+group Validate and Normalize
+  note right of SRV
+    - Validate bounds:
+      lat ∈ [-90,90], lon ∈ [-180,180]
+    - If latMin > latMax → swap
+    - If lonMin > lonMax → swap
+    - Bounds are inclusive
+    - Filters:
+      isCity: ANY|TRUE|FALSE
+      isMainStation: ANY|TRUE|FALSE
+      country: PT|ES|ALL
+    - Reject invalid values → InvalidBounds | InvalidFilter
+  end note
+  SRV -> SRV : normalizeRect(rect)
+  alt Invalid input
+    SRV --> API : error(InvalidBounds|InvalidFilter)
+    API --> U : Error message with guidance
+    return
+  end
+end
+
+SRV -> TREE : root = getRoot()
+SRV -> TREE : rangeSearch(root, rect, filters)
+activate TREE
+loop KD-tree traversal with pruning
+  TREE -> NODE : visit(node)
+  activate NODE
+    NODE --> TREE : bucket[] (stations at node\nsorted by name ASC)
+    TREE -> SRV : filter(bucket, rect, filters)
+    SRV --> TREE : matched[]
+  deactivate NODE
+end
+TREE --> SRV : partialResults[]
+deactivate TREE
+
+group Deterministic ordering
+  note right of SRV
+    Sort final results by:
+    1) lat ASC
+    2) lon ASC
+    3) name ASC
+  end note
+  SRV -> SRV : sort(partialResults)
+end
+
+SRV --> API : results (List<Station>)
+API --> U : results (stations in rectangle matching filters)
+
+@enduml

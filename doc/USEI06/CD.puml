@@ -1,0 +1,101 @@
+@startuml
+skinparam packageStyle rectangle
+skinparam shadowing false
+skinparam line type polyline
+skinparam classBorderColor #000000
+skinparam classBackgroundColor #FFFFFF
+skinparam noteBackgroundColor #FFFF88
+skinparam noteBorderColor #000000
+
+class DataLoader {
+  - stations: Stations
+  + loadStations(): void
+  + getStations(): Stations
+}
+
+class Stations {
+  - factory: StationFactory
+  - stationList: List<Station>
+  - avlByLatitude: AVL<IndexNode<Double, Station>>
+  - avlByLongitude: AVL<IndexNode<Double, Station>>
+  - avlByTimezoneGroupCountry: AVL<IndexNode<TimezoneCountryKey, Station>>
+  + loadStation(data: String[]): void
+  + removeStation(station: Station): boolean
+  + size(): int
+  + isEmpty(): boolean
+  + contains(station: Station): boolean
+  + clear(): void
+  + findStationsByLatitude(latitude: double): SortedSet<Station>
+  + findStationsByLongitude(longitude: double): SortedSet<Station>
+  + findStationsByTimezoneGroupandCountry(timeZoneGroup: String, country: String): SortedSet<Station>
+  + findStationsByLatitudeRange(minLat: double, maxLat: double): List<Station>
+  + findStationsByLongitudeRange(minLon: double, maxLon: double): List<Station>
+  + findStationsByTimezoneGroup(timeZoneGroup: String): List<Station>
+  + getAvlByLatitude(): AVL<IndexNode<Double, Station>>
+  + getAvlByLongitude(): AVL<IndexNode<Double, Station>>
+  + getAvlByTimezoneGroupCountry(): AVL<IndexNode<TimezoneCountryKey, Station>>
+  + getStationList(): List<Station>
+}
+
+class Station {
+  - name: String
+  - country: String
+  - timeZone: String
+  - timeZoneGroup: String
+  - latitude: double
+  - longitude: double
+  - isCity: boolean
+  - isMainStation: boolean
+  - isAirport: boolean
+  + getName(): String
+  + getCountry(): String
+  + getTimeZone(): String
+  + getTimeZoneGroup(): String
+  + getLatitude(): double
+  + getLongitude(): double
+  + compareTo(other: Station): int
+}
+
+class TimezoneCountryKey {
+  - timeZoneGroup: String
+  - country: String
+  + getTimeZoneGroup(): String
+  + getCountry(): String
+  + compareTo(other: TimezoneCountryKey): int
+}
+
+class IndexNode<K, V> {
+  - key: K
+  - values: SortedSet<V>
+  + getKey(): K
+  + getValues(): SortedSet<V>
+  + insertValue(value: V): void
+  + compareTo(other: IndexNode): int
+}
+
+class AVL<E> {
+  - root: Node<E>
+  + insert(element: E): void
+  + remove(element: E): void
+  + find(element: E): E
+  + searchRange(min: E, max: E): Iterable<E>
+  + equals(otherObj: Object): boolean
+  + inOrder(): Iterable<E>
+}
+
+class StationFactory {
+  + create(data: String[]): Station
+}
+
+DataLoader --> Stations : loads
+Stations --> Station : contains
+Stations --> TimezoneCountryKey : uses
+Stations --> AVL : has
+Stations --> StationFactory : uses
+Stations --> IndexNode : uses as element in AVL
+AVL --> IndexNode : stores elements of type E
+IndexNode --> Station : contains
+IndexNode --> TimezoneCountryKey : wraps key
+StationFactory --> Station : creates
+
+@enduml

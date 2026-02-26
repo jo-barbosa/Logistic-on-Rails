@@ -1,0 +1,130 @@
+@startuml
+'--- Domain Layer ---
+class Station {
+  +int id
+  +String name
+}
+
+class RailLine {
+  +int id
+  +String name
+  +int nodeAId
+  +int nodeBId
+  +int gaugeId
+}
+
+class LineSegment {
+  +int id
+  +int lineId
+  +int seqNo
+  +boolean electrified
+  +double lengthM
+  +int speedLimitKmH
+  +int numberOfTracks
+}
+
+class Locomotive {
+  +int id
+  +String name
+  +int modelId
+  +boolean electric
+  +int gaugeId
+  +double operationalSpeedKmH
+  +double maxSpeedKmH
+}
+
+class Wagon {
+  +int id
+  +int modelId
+  +int corporationId
+  +int typeId
+  +String number
+  +int yearInService
+}
+
+class WagonModel {
+  +int id
+  +double weightT
+  +double payloadCapacityT
+}
+
+class Train {
+  +int id
+  +String code
+  +int corporationId
+}
+
+class TrainLocomotive {
+  +int id
+  +int trainId
+  +int locoId
+  +Date startDate
+  +Date endDate
+}
+
+class TrainFreight {
+  +int id
+  +int trainId
+  +int freightId
+  +Date startDate
+  +Date endDate
+}
+
+class FreightWagon {
+  +int id
+  +int freightId
+  +int wagonId
+  +Date startDate
+  +Date endDate
+}
+
+class Route {
+  +int id
+  +String name
+}
+
+class RouteSegment {
+  +int lineId
+  +int routeId
+  +int seqNo
+  +boolean stopAtNodeB
+}
+
+class Schedule {
+  +int id
+  +int trainId
+  +int routeId
+  +Date departureTime
+  +Date arrivalTime
+}
+
+'--- DTOs ---
+class SegmentEstimate
+class TripEstimate
+
+'--- Service Layer ---
+class TravelTimeService
+class SchedulerService
+
+'--- Relationships ---
+Train "1" -- "0..*" TrainLocomotive
+Train "1" -- "0..*" TrainFreight
+Train "1" -- "0..*" Schedule
+TrainLocomotive "*" -- "1" Locomotive
+TrainFreight "*" -- "1" FreightWagon
+FreightWagon "*" -- "1" Wagon
+Wagon "*" -- "1" WagonModel
+Schedule "*" -- "1" Route
+Route "1" -- "1..*" RouteSegment
+RouteSegment "*" -- "1" RailLine
+RailLine "1" -- "1..*" LineSegment
+LineSegment "*" -- "1" Station : nodeAId/nodeBId
+
+TravelTimeService ..> SegmentEstimate
+TravelTimeService ..> TripEstimate
+SchedulerService ..> TravelTimeService
+SchedulerService ..> Schedule
+SchedulerService ..> Route
+SchedulerService ..> Train
+
+@enduml

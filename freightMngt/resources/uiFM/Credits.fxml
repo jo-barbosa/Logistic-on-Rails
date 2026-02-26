@@ -1,0 +1,140 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.image.Image?>
+<?import javafx.scene.image.ImageView?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.VBox?>
+<?import javafx.scene.layout.GridPane?>
+<?import javafx.scene.layout.ColumnConstraints?>
+<?import javafx.scene.layout.RowConstraints?>
+
+<BorderPane xmlns="http://javafx.com/javafx"
+            xmlns:fx="http://javafx.com/fxml"
+            fx:controller="uiFM.CreditsGUIController"
+            style="-fx-background-color: #f5f5f5;">
+
+    <!-- Wrap all content in ScrollPane -->
+    <center>
+        <ScrollPane fitToWidth="true" style="-fx-background-color: #f5f5f5; -fx-background: #f5f5f5;">
+            <VBox style="-fx-background-color: #f5f5f5;">
+
+                <!-- TOP: School Logos -->
+                <VBox alignment="CENTER" spacing="3" style="-fx-background-color: white; -fx-padding: 20 10 5 10; -fx-border-color: #ccc; -fx-border-width: 0 0 1 0;">
+                    <!-- ISEP Logo - Top -->
+                    <ImageView fitHeight="220" fitWidth="500" preserveRatio="true">
+                        <image>
+                            <Image url="@../images/isep.png"/>
+                        </image>
+                    </ImageView>
+
+                    <!-- Project Logo - Bottom -->
+                    <ImageView fitHeight="200" fitWidth="650" preserveRatio="true">
+                        <image>
+                            <Image url="@../images/logo_FundoTransparente.png"/>
+                        </image>
+                    </ImageView>
+                </VBox>
+
+                <!-- CENTER: Team Members in 2 rows of 3 -->
+                <VBox alignment="CENTER" spacing="8" style="-fx-padding: 10 20 15 20; -fx-background-color: #f5f5f5;">
+
+                    <!-- Team G313 text in gray area -->
+                    <Label text="Team G313" style="-fx-font-size: 24px; -fx-font-weight: bold; -fx-text-fill: #333;"/>
+
+                    <!-- Grid with 2 rows x 3 columns -->
+                    <GridPane hgap="18" vgap="18" alignment="CENTER" style="-fx-padding: 18; -fx-background-color: white; -fx-border-color: #ddd; -fx-border-radius: 5; -fx-border-width: 1;">
+                        <columnConstraints>
+                            <ColumnConstraints minWidth="195" prefWidth="195"/>
+                            <ColumnConstraints minWidth="195" prefWidth="195"/>
+                            <ColumnConstraints minWidth="195" prefWidth="195"/>
+                        </columnConstraints>
+                        <rowConstraints>
+                            <RowConstraints minHeight="165" prefHeight="165"/>
+                            <RowConstraints minHeight="165" prefHeight="165"/>
+                        </rowConstraints>
+
+                <!-- Row 1, Col 1: Carlos -->
+                <VBox spacing="10" alignment="CENTER" style="-fx-border-color: #eee; -fx-border-width: 1; -fx-padding: 15; -fx-border-radius: 5; -fx-background-color: #fafafa;" GridPane.rowIndex="0" GridPane.columnIndex="0">
+                    <ImageView fitHeight="80" fitWidth="80" preserveRatio="true">
+                        <image>
+                            <Image url="@../images/carlos.png"/>
+                        </image>
+                    </ImageView>
+                    <Label text="Carlos Bernardino" style="-fx-font-size: 13px; -fx-font-weight: bold; -fx-text-alignment: center; -fx-wrap-text: true;"/>
+                    <Label text="SCRUM MASTER" style="-fx-font-size: 10px; -fx-text-fill: #666; -fx-text-alignment: center;"/>
+                </VBox>
+
+                <!-- Row 1, Col 2: Jorge -->
+                <VBox spacing="10" alignment="CENTER" style="-fx-border-color: #eee; -fx-border-width: 1; -fx-padding: 15; -fx-border-radius: 5; -fx-background-color: #fafafa;" GridPane.rowIndex="0" GridPane.columnIndex="1">
+                    <ImageView fitHeight="80" fitWidth="80" preserveRatio="true">
+                        <image>
+                            <Image url="@../images/jorge.png"/>
+                        </image>
+                    </ImageView>
+                    <Label text="Jorge Barbosa" style="-fx-font-size: 13px; -fx-font-weight: bold; -fx-text-alignment: center; -fx-wrap-text: true;"/>
+                    <Label text="DEV" style="-fx-font-size: 10px; -fx-text-fill: #666; -fx-text-alignment: center;"/>
+                </VBox>
+
+                <!-- Row 1, Col 3: Daniel -->
+                <VBox spacing="10" alignment="CENTER" style="-fx-border-color: #eee; -fx-border-width: 1; -fx-padding: 15; -fx-border-radius: 5; -fx-background-color: #fafafa;" GridPane.rowIndex="0" GridPane.columnIndex="2">
+                    <ImageView fitHeight="80" fitWidth="80" preserveRatio="true">
+                        <image>
+                            <Image url="@../images/daniel.png"/>
+                        </image>
+                    </ImageView>
+                    <Label text="Daniel Ribeiro" style="-fx-font-size: 13px; -fx-font-weight: bold; -fx-text-alignment: center; -fx-wrap-text: true;"/>
+                    <Label text="DEV" style="-fx-font-size: 10px; -fx-text-fill: #666; -fx-text-alignment: center;"/>
+                </VBox>
+
+                <!-- Row 2, Col 1: José Ricardo -->
+                <VBox spacing="10" alignment="CENTER" style="-fx-border-color: #eee; -fx-border-width: 1; -fx-padding: 15; -fx-border-radius: 5; -fx-background-color: #fafafa;" GridPane.rowIndex="1" GridPane.columnIndex="0">
+                    <ImageView fitHeight="80" fitWidth="80" preserveRatio="true">
+                        <image>
+                            <Image url="@../images/ze.png"/>
+                        </image>
+                    </ImageView>
+                    <Label text="José Ricardo Pinto" style="-fx-font-size: 13px; -fx-font-weight: bold; -fx-text-alignment: center; -fx-wrap-text: true;"/>
+                    <Label text="DEV" style="-fx-font-size: 10px; -fx-text-fill: #666; -fx-text-alignment: center;"/>
+                </VBox>
+
+                <!-- Row 2, Col 2: Andreia -->
+                <VBox spacing="10" alignment="CENTER" style="-fx-border-color: #eee; -fx-border-width: 1; -fx-padding: 15; -fx-border-radius: 5; -fx-background-color: #fafafa;" GridPane.rowIndex="1" GridPane.columnIndex="1">
+                    <ImageView fitHeight="80" fitWidth="80" preserveRatio="true">
+                        <image>
+                            <Image url="@../images/andreia.png"/>
+                        </image>
+                    </ImageView>
+                    <Label text="Andreia Vieira" style="-fx-font-size: 13px; -fx-font-weight: bold; -fx-text-alignment: center; -fx-wrap-text: true;"/>
+                    <Label text="DEV" style="-fx-font-size: 10px; -fx-text-fill: #666; -fx-text-alignment: center;"/>
+                </VBox>
+
+                <!-- Row 2, Col 3: Luísa -->
+                <VBox spacing="10" alignment="CENTER" style="-fx-border-color: #eee; -fx-border-width: 1; -fx-padding: 15; -fx-border-radius: 5; -fx-background-color: #fafafa;" GridPane.rowIndex="1" GridPane.columnIndex="2">
+                    <ImageView fitHeight="80" fitWidth="80" preserveRatio="true">
+                        <image>
+                            <Image url="@../images/luisa.png"/>
+                        </image>
+                    </ImageView>
+                    <Label text="Luísa Veríssimo" style="-fx-font-size: 13px; -fx-font-weight: bold; -fx-text-alignment: center; -fx-wrap-text: true;"/>
+                    <Label text="DEV" style="-fx-font-size: 10px; -fx-text-fill: #666; -fx-text-alignment: center;"/>
+                </VBox>
+
+                    </GridPane>
+                </VBox>
+
+                <!-- BOTTOM: Back Button -->
+                <HBox alignment="CENTER" style="-fx-padding: 10 20 10 20; -fx-background-color: white; -fx-border-color: #ccc; -fx-border-width: 1 0 0 0;">
+                    <Button text="Back to Menu" onAction="#handleBack"
+                            style="-fx-font-size: 13px; -fx-padding: 8 35; -fx-background-color: #4CAF50; -fx-text-fill: white; -fx-cursor: hand;"/>
+                </HBox>
+
+            </VBox>
+        </ScrollPane>
+    </center>
+
+</BorderPane>
+

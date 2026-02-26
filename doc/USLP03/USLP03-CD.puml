@@ -1,0 +1,153 @@
+@startuml
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+package "ui" {
+  class CalculateEstimatedTravelTime {
+    +static void main(String[] args)
+    --
+    -void printStations(List<Station>)
+    -void printLocomotives(List<Locomotive>)
+    -int promptIndex(Scanner, String, int)
+    -void printTrip(TripEstimate)
+  }
+}
+
+package "controller" {
+  class TravelTimeController <<controller>> {
+    +TravelTimeController(StationRepository, LocomotiveRepository, TravelTimeService)
+    +List<Station> listStations()
+    +List<Locomotive> listLocomotives()
+    +TripEstimate estimateTravelTime(String stationA, String stationB, int locoId)
+  }
+}
+
+package "service" {
+  class TravelTimeService <<service>> {
+    +TravelTimeService(StationRepository, RailLineRepository, LineSegmentRepository, LocomotiveRepository)
+    +TripEstimate estimate(String stationAName, String stationBName, int locoId)
+  }
+}
+
+package "data" {
+  class StationRepository <<repository>> {
+    +StationRepository(DataSource)
+    +Station findByName(String name)
+    +List<Station> listAllStations()
+  }
+
+  class RailLineRepository <<repository>> {
+    +RailLineRepository(DataSource)
+    +RailLine findDirectLineBetween(int nodeAId, int nodeBId)
+  }
+
+  class LineSegmentRepository <<repository>> {
+    +LineSegmentRepository(DataSource)
+    +List<LineSegment> findByLineIdOrdered(int lineId)
+  }
+
+  class LocomotiveRepository <<repository>> {
+    +LocomotiveRepository(DataSource)
+    +Locomotive findById(int id)
+    +List<Locomotive> listAll()
+  }
+}
+
+package "infra" {
+  class OracleConnectionFactory {
+    +OracleConnectionFactory(String url, String user, String password)
+    +javax.sql.DataSource getDataSource()
+  }
+}
+
+package "domain" {
+  class Station {
+    +int id
+    +String name
+  }
+
+  class RailLine {
+    +int id
+    +String name
+    +int nodeAId
+    +int nodeBId
+    +int gaugeId
+  }
+
+  class LineSegment {
+    +int id
+    +int lineId
+    +int seqNo
+    +boolean electrified
+    +double lengthM
+    +int speedLimitKmH
+    +int numberOfTracks
+  }
+
+  class Locomotive {
+    +int id
+    +String name
+    +int modelId
+    +boolean electric
+    +int gaugeId
+    +double operationalSpeedKmH
+    +double maxSpeedKmH
+    +double locoCapKmH()
+  }
+}
+
+package "DTO" {
+  class SegmentEstimate {
+    +int seqNo
+    +double lengthM
+    +int segmentLimitKmH
+    +double locoCapKmH
+    +double appliedSpeedKmH
+    +double timeSec
+    +boolean electrified
+  }
+
+  class TripEstimate {
+    +String lineName
+    +List<SegmentEstimate> segments
+    +double totalLengthM
+    +double totalTimeSec
+    +double averageSpeedKmH
+  }
+}
+
+package "javax.sql" {
+  interface DataSource <<interface>>
+}
+
+' ===========================
+' Relationships (dependencies)
+' ===========================
+CalculateEstimatedTravelTime --> TravelTimeController : uses
+
+TravelTimeController --> TravelTimeService : delegates
+TravelTimeController --> StationRepository : lists
+TravelTimeController --> LocomotiveRepository : lists
+
+TravelTimeService --> StationRepository : uses
+TravelTimeService --> RailLineRepository : uses
+TravelTimeService --> LineSegmentRepository : uses
+TravelTimeService --> LocomotiveRepository : uses
+
+StationRepository ..> DataSource : uses
+RailLineRepository ..> DataSource : uses
+LineSegmentRepository ..> DataSource : uses
+LocomotiveRepository ..> DataSource : uses
+
+OracleConnectionFactory --> DataSource : provides
+
+' Domain usage hints
+StationRepository --> Station : returns
+RailLineRepository --> RailLine : returns
+LineSegmentRepository --> LineSegment : returns
+LocomotiveRepository --> Locomotive : returns
+TravelTimeService --> TripEstimate : returns
+TripEstimate "1" o-- "*" SegmentEstimate : contains
+
+@enduml

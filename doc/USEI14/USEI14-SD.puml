@@ -1,0 +1,66 @@
+@startuml
+autonumber
+
+actor User
+
+User -> ComputeMaxThroughputUI : select source + sink\nand choose "Compute"
+ComputeMaxThroughputUI -> ComputeMaxThroughputController : computeMaxThroughput(sourceId, sinkId)
+
+' --- Controller delegates to Service ---
+ComputeMaxThroughputController -> ComputeMaxThroughputService : computeMaxThroughPut(sourceId, sinkId)
+
+' --- Service validates and gets domain objects ---
+ComputeMaxThroughputService -> Stations : getStationVertexById(sourceId)
+Stations --> ComputeMaxThroughputService : StationVertex source
+ComputeMaxThroughputService -> Stations : getStationVertexById(sinkId)
+Stations --> ComputeMaxThroughputService : StationVertex sink
+
+ComputeMaxThroughputService -> Stations : getMapGraph()
+Stations --> ComputeMaxThroughputService : Graph mapGraph
+
+' --- Service invokes Edmonds–Karp Algorithm ---
+ComputeMaxThroughputService -> EdmondsKarpAlgorithm : maxFlow(mapGraph, source, sink)
+
+' --- Algorithm internal operations ---
+activate EdmondsKarpAlgorithm
+EdmondsKarpAlgorithm -> Graph : validVertex(source)
+Graph --> EdmondsKarpAlgorithm : boolean
+
+EdmondsKarpAlgorithm -> Graph : validVertex(sink)
+Graph --> EdmondsKarpAlgorithm : boolean
+
+EdmondsKarpAlgorithm -> Graph : numVertices()
+Graph --> EdmondsKarpAlgorithm : int
+
+EdmondsKarpAlgorithm -> Graph : key(source)
+Graph --> EdmondsKarpAlgorithm : int sourceKey
+
+EdmondsKarpAlgorithm -> Graph : key(sink)
+Graph --> EdmondsKarpAlgorithm : int sinkKey
+
+' Build residual capacity matrix
+loop for each edge
+    EdmondsKarpAlgorithm -> Graph : edges()
+    Graph --> EdmondsKarpAlgorithm : edge list
+end
+
+' BFS loop to find augmenting paths
+loop while augmenting path exists
+    EdmondsKarpAlgorithm -> EdmondsKarpAlgorithm : bfsResidual(...)
+    EdmondsKarpAlgorithm -> EdmondsKarpAlgorithm : compute path bottleneck
+    EdmondsKarpAlgorithm -> EdmondsKarpAlgorithm : update residual graph
+end
+
+EdmondsKarpAlgorithm --> ComputeMaxThroughputService : maxFlowValue
+deactivate EdmondsKarpAlgorithm
+
+' --- Service returns result to controller ---
+ComputeMaxThroughputService --> ComputeMaxThroughputController : maxFlowValue
+
+' --- Controller returns result to UI ---
+ComputeMaxThroughputController --> ComputeMaxThroughputUI : maxFlowValue
+
+' --- UI prints result ---
+ComputeMaxThroughputUI -> User : display max throughput value
+
+@enduml

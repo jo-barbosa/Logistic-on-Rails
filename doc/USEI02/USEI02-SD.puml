@@ -1,0 +1,265 @@
+@startuml
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+autonumber
+
+
+actor "WarehousePlanner" as PLANNER
+participant ":AllocateOrdersUI" as UI
+participant ":AllocateOrdersController" as CTRL
+participant ":WMSRepository" as REPO
+participant "WMSRepository\n:WMSRepository" as SINGLETON
+participant "Warehouses" as WAREHOUSES
+participant "AllocationMode" as MODE
+participant "AllocationService" as SERVICE
+participant "Orders" as ORDERS
+participant "Order" as ORDER
+participant "OrderLine" as LINE
+participant "Warehouse" as WAREHOUSE
+participant "BoxFactory" as BOXFACTORY
+participant "Box" as BOX
+participant "Allocation" as ALLOCATION
+participant "AllocationMapper" as ALLOCMAPPER
+participant "EligibilityMapper" as ELLIMAPPER
+participant "LineEligibilityDTO" as LINEDTO
+participant "AllocationFragmentDTO" as FRAGMENTDTO
+
+
+activate PLANNER
+    PLANNER -> UI : asks to allocate orders
+    activate UI
+        UI -> CTRL** : create(warehouseId)
+        activate CTRL
+            CTRL -> REPO : getInstance()
+            activate REPO
+                REPO --> CTRL : WMSRepository
+            deactivate REPO
+
+            CTRL -> SINGLETON: getOrders()
+                activate SINGLETON
+                    SINGLETON --> CTRL: orders
+                deactivate SINGLETON
+            CTRL -> ORDERS: getOrders()
+                activate ORDERS
+                    ORDERS --> CTRL: orderMap
+                deactivate ORDERS
+            CTRL -> SINGLETON: getWarehouse(warehouseId)
+                activate SINGLETON
+                    SINGLETON -> WAREHOUSES: getWarehouse(warehouseId)
+                        activate WAREHOUSES
+                            WAREHOUSES --> SINGLETON: warehouse
+                        deactivate WAREHOUSES
+                    SINGLETON --> CTRL: warehouse
+                deactivate SINGLETON
+            CTRL -> CTRL: createModeByOrderIdMap()
+                activate CTRL
+                    CTRL -> ORDERS: getOrders()
+                        activate ORDERS
+                            ORDERS --> CTRL: orderMap
+                        deactivate ORDERS
+                    loop for each order
+                    CTRL -> ORDER: getOrderId()
+                        activate ORDER
+                            ORDER --> CTRL: orderId
+                        deactivate ORDER
+                    CTRL -> ORDER: isProcessed()
+                        activate ORDER
+                            ORDER --> CTRL: false
+                        deactivate ORDER
+                    end loop
+
+            CTRL -> UI: modeByOrderIdMap
+            deactivate CTRL
+
+        UI --> PLANNER: shows modeByOrderIdMap and asks if any mode change
+        deactivate UI
+
+    alt user wants to change allocation mode
+
+    PLANNER -> UI: orderId
+            activate UI
+                UI -> CTRL: getAllocationModes()
+                    activate CTRL
+                        CTRL --> UI: availableModes
+                    deactivate CTRL
+                UI --> PLANNER: availableModes
+            deactivate UI
+    PLANNER -> UI: selectedMode
+            activate UI
+                UI -> CTRL: changeMode(orderId, selectedMode)
+                    activate CTRL
+
+                        CTRL --> UI: true
+                    deactivate CTRL
+                UI --> PLANNER: display success and asks for confirmation
+            deactivate UI
+    end alt
+    PLANNER -> UI: confirms
+            activate UI
+                UI -> CTRL: allocate()
+                activate CTRL
+                    CTRL -> SERVICE**: create(warehouse, orders, modeByOrderIdMap)
+                    CTRL -> SERVICE: allocate()
+                activate SERVICE
+                SERVICE -> ORDERS: getPendingOrders()
+                                    activate ORDERS
+                                        ORDERS --> SERVICE: pendingOrders
+                                    deactivate ORDERS
+
+                loop For each order
+
+                SERVICE -> ORDER: getOrderLines()
+                    activate ORDER
+                        ORDER --> SERVICE: orderLines
+                    deactivate ORDER
+
+                    loop For each orderLine
+                        SERVICE -> LINE: getSKU()
+                            activate LINE
+                                LINE --> SERVICE: SKU
+                            deactivate LINE
+                        SERVICE -> LINE: getRequestedQty()
+                            activate LINE
+                                LINE --> SERVICE: requiredQty
+                            deactivate LINE
+                        SERVICE -> WAREHOUSE: getBoxesBySKU(SKU)
+                            activate WAREHOUSE
+                                WAREHOUSE --> SERVICE: listBoxes
+                            deactivate WAREHOUSE
+                        SERVICE -> SERVICE: tryAllocate(listBoxes, requiredQty)
+
+                        activate SERVICE
+                        loop iterate boxes until orderLine satisfied or no more boxes
+                        SERVICE -> BOX: getQuantity()
+                            activate BOX
+                                BOX --> SERVICE: availableQty
+                            deactivate BOX
+                        SERVICE -> SERVICE: calculatePickQty(remainingRequiredQty, availableQty)
+                        activate SERVICE
+                            SERVICE --> SERVICE: pickQuantity
+                        deactivate SERVICE
+
+                       end loop
+
+                       SERVICE --> SERVICE: remainingRequiredQty
+                       SERVICE -> SERVICE: execute(orderLine, remainingRequiredQty, mode)
+
+                       activate SERVICE
+                            alt (mode == STRICT and remainingRequiredQty > 0)
+                                              SERVICE -> LINE: setStatus()
+                                      activate LINE
+                                                  LINE --> SERVICE: true
+                                      deactivate LINE
+                            else allocatedQuantity == 0
+                                        SERVICE -> LINE: setStatus()
+                                        activate LINE
+                                                LINE --> SERVICE: true
+                                        deactivate LINE
+                            else
+                                loop iterates allocated boxes
+                                    alt (pickQty < availableQty) - partial box usage
+                                       SERVICE -> BOXFACTORY**: create()
+                                       SERVICE -> BOXFACTORY: createAllocationBox(box, pick)
+                                           activate BOXFACTORY
+                                           BOXFACTORY --> SERVICE: allocationBox
+                                           deactivate BOXFACTORY
+                                       SERVICE -> BOX: pick(pickQty)
+                                           activate BOX
+                                               BOX --> SERVICE: true
+                                           deactivate BOX
+                                       SERVICE -> LINE: allocate(allocationBox, pickQty)
+                                        activate LINE
+                                            LINE --> SERVICE: true
+                                        deactivate LINE
+
+                                        SERVICE -> WAREHOUSE: removeFullBox(box)
+                                            activate WAREHOUSE
+                                                WAREHOUSE --> SERVICE: true
+                                            deactivate WAREHOUSE
+                                    else full box usage
+                                        SERVICE -> WAREHOUSE: removeEmptyBox(box)
+                                            activate WAREHOUSE
+                                                WAREHOUSE --> SERVICE: true
+                                            deactivate WAREHOUSE
+                                        SERVICE -> LINE: allocate(box, pickQty)
+                                            activate LINE
+                                                LINE --> SERVICE: true
+                                            deactivate LINE
+
+
+                                         end loop
+                                         SERVICE -> LINE: setStatus()
+                                            activate LINE
+                                                LINE --> SERVICE: true
+                                            deactivate LINE
+
+                    end
+
+
+                    end
+                    SERVICE -> SERVICE: add(orderLine)
+
+                end
+                 SERVICE -> ORDER: markProcessed()
+                                        activate ORDER
+                                            ORDER --> SERVICE: true
+                                        deactivate ORDER
+                end
+
+                SERVICE --> CTRL: result
+                deactivate SERVICE
+                deactivate SERVICE
+                deactivate SERVICE
+
+                CTRL -> SINGLETON: saveAllocations(warehouseId, orders)
+
+                activate SINGLETON
+                    SINGLETON --> CTRL: true
+                deactivate SINGLETON
+
+                CTRL --> UI: true
+
+                deactivate CTRL
+            UI --> PLANNER: shows success message and displays result options
+
+            deactivate UI
+        PLANNER -> UI: result option
+            activate UI
+
+            alt eligibility result selected
+
+            UI -> CTRL: displayEligibility()
+                activate CTRL
+                    CTRL -> ELLIMAPPER: toEligibilityDTO(result)
+
+                    loop for each orderLine
+                        activate ELLIMAPPER
+                            ELLIMAPPER -> LINEDTO**: create()
+                            end loop
+                            ELLIMAPPER --> CTRL: eligibilityDTO
+                        deactivate ELLIMAPPER
+                CTRL --> UI: eligibilityDTO
+                deactivate CTRL
+
+            UI --> PLANNER: displays eligibilityDTO
+            else fragment result selected
+
+                UI -> CTRL: displayAllocation()
+                    activate CTRL
+                        CTRL -> ALLOCMAPPER:  toFragmentDTO(result)
+
+                        loop for each orderLine
+                            activate ALLOCMAPPER
+                                ALLOCMAPPER-> FRAGMENTDTO**: create()
+                                end loop
+                                ALLOCMAPPER --> CTRL: allocationDTO
+                            deactivate ALLOCMAPPER
+                    CTRL --> UI: allocationDTO
+                    deactivate CTRL
+
+                UI --> PLANNER: displays allocationDTO
+            end
+
+deactivate PLANNER
+@enduml

@@ -1,0 +1,111 @@
+@startuml
+skinparam shadowing false
+skinparam linetype ortho
+
+class RiskAwarePathUI {
+    - controller : RiskAwarePathController
+    + run(scanner: Scanner)
+    - printStationsList()
+    - readValidStationId(scanner: Scanner, label: String) : String
+    - computePath(sourceId: String, destId: String)
+    - confirmAction(scanner: Scanner, msg: String) : boolean
+}
+
+class RiskAwarePathController {
+    - repository : WMSRepository
+    - service : RiskAwarePathService
+    - graph : Graph<StationVertex, EdgeWeights>
+    + RiskAwarePathController()
+    + getRiskAwarePath(sourceId: String, destId: String) : RiskAwarePathDTO
+    + getStationsList() : Map<String, String>
+    + stationExists(id: String) : boolean
+    + getStationName(id: String) : String
+    - getStationById(id: String) : StationVertex
+}
+
+class WMSRepository {
+    - {static} instance : WMSRepository
+    - stations : Stations
+    + {static} getInstance() : WMSRepository
+    + getStations() : Stations
+}
+
+class Stations {
+    - graph : MapGraph<StationVertex, EdgeWeights>
+    + getMapGraph() : MapGraph
+}
+
+class StationVertex {
+    - stationId : int
+    - stationName : String
+    + getStationId() : int
+    + getStationName() : String
+    + toString() : String
+}
+
+class RiskAwarePathService {
+    + calculateShortestPath(graph, source, dest) : PathResult
+}
+
+class PathResult <<static>> {
+    - path : LinkedList<StationVertex>
+    - totalCost : double
+    - hasNegativeCycle : boolean
+    + PathResult(path, cost, hasCycle)
+    + getPath() : LinkedList
+    + getTotalCost() : double
+    + hasNegativeCycle() : boolean
+}
+
+class RiskAwarePathMapper {
+    + {static} toDTO(result: PathResult, srcId: String, dstId: String) : RiskAwarePathDTO
+}
+
+class RiskAwarePathDTO {
+    - pathStationNames : List<String>
+    - totalCost : double
+    - negativeCycleDetected : boolean
+    - sourceId : String
+    - destId : String
+    + RiskAwarePathDTO(...)
+    + toString() : String
+}
+
+interface Graph <V, E>
+class MapGraph <V, E>
+class EdgeWeights {
+    - distance : double
+    - capacity : int
+    - cost : double
+    + getCost() : double
+}
+
+' --- Relations ---
+
+' UI -> Controller
+RiskAwarePathUI ..> RiskAwarePathController
+
+' Controller -> Repo / Service / Mapper / DTO
+RiskAwarePathController --> WMSRepository : uses
+RiskAwarePathController ..> RiskAwarePathService
+RiskAwarePathController ..> RiskAwarePathMapper
+RiskAwarePathController ..> RiskAwarePathDTO
+
+' Repo Hierarchy
+WMSRepository --> Stations
+Stations --> MapGraph
+
+' Service & Inner Class
+RiskAwarePathService +-- PathResult : inner class
+RiskAwarePathService ..> Graph
+
+' Mapper usage
+RiskAwarePathMapper ..> PathResult : reads
+RiskAwarePathMapper ..> RiskAwarePathDTO : creates
+
+' Graph structure
+MapGraph ..|> Graph
+MapGraph o--> StationVertex
+MapGraph ..> EdgeWeights
+
+@enduml

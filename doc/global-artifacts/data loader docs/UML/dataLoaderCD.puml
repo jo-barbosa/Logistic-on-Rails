@@ -1,0 +1,303 @@
+@startuml
+skinparam packageStyle rectangle
+skinparam shadowing false
+skinparam line type polyline
+skinparam classBorderColor #000000
+skinparam classBackgroundColor #FFFFFF
+skinparam noteBackgroundColor #FFFF88
+skinparam noteBorderColor #000000
+
+    class dataLoader{
+        -bays
+        -wagons
+        -items
+        -orders
+        -returns
+        +loadDataFromCSV()
+        +loadBays(baysCsvPath : String)
+        +loadWagons(wagonsCsvPath : String)
+        +loadItems(itemsCsvPath : String)
+        +loadOrders(ordersCsvPath : String)
+        +loadOrderLines(orderLinesCsvPath : String)
+        +loadReturns(returnsCsvPath : String)
+        +getBays()
+        +getWagons()
+        +getItems()
+        +getOrders()
+        +getReturns()
+        }
+    class Warehouse{
+        -warehouseId : String
+        -aisleBays : Map<String, Map<String, Bay>>
+        -bayFactory : BayFactory
+        -boxIds : Set<String>
+        +Warehouse(warehouseId : String)
+        +getWarehouseId() : String
+        +loadBay(bayData : String[])
+        +getBaysInAisle(aisleId : String) : List<Bay>
+        +getAllBays() : List<Bay>
+        +isBoxIdUnique(boxId : String) : boolean
+        +registerBoxId(boxId : String) : boolean
+        -addBay(bay : Bay)
+        }
+        class Warehouses{
+        -warehouses : Map<String, Warehouse>
+        +Warehouses()
+        +getWarehouses() : List<Warehouse>
+        +getOrCreateWarehouse(warehouseId : String) : Warehouse
+        }
+
+
+    class Bay{
+        -warehouseId : String
+        -aisleId : String
+        -bayId : String
+        -capacityBoxes : int
+        +Bay(warehouseId : String, aisleId : String, bayId : String, capacityBoxes : int)
+        +getBayId() : String
+        +getCapacityBoxes() : int
+        +getWarehouseId()     : String
+        +getAisleId() : String
+       }
+
+    interface Factory<T>{
+        +create(data : String[]) : T
+        }
+
+    class Item{
+        -SKU : String
+        -itemName : String
+        -category : String
+        -unit : String
+        -volume : double
+        -unitWeight : double
+        +Item(SKU : String, itemName : String, category : String, unit : String, volume : double, unitWeight : double)
+        +getSKU() : String
+        +getItemName() : String
+        +getCategory() : String
+        +getUnit() : String
+        +getVolume() : double
+        +getUnitWeight() : double
+        +equals(obj : Object) : boolean
+        +hashCode() : int
+        +toString() : String
+        +equalsExcludingSKU(newItem : Item) : boolean
+        }
+
+    class ItemFactory{
+        +create(data : String[]) : Item
+        -validate(data : String[]) : boolean
+        }
+
+    class Items{
+        -itemCatalog : Map<SKU, Item>
+        +getItems() : List<Item>
+        +loadItem(itemData : String[])
+        +containsSKU(sku : String) : boolean
+        +getItemBySKU(sku : String) : Item
+        -validateUniqueItem(newItem : Item) : boolean
+        }
+    class WagonFactory{
+        +create(data : String[]) : Wagon
+        -validate(data : String[]) : boolean
+        }
+
+    class Wagon{
+        -wagonId : String
+        -boxId : String
+        -SKU : String
+        -quantity : int
+        -expiryDate : Optional<LocalDate>
+        -receivedDate : LocalDateTime
+        +Wagon(wagonId : String, boxId : String, SKU : String, quantity : int, expiryDate : Optional<LocalDate> , receivedDate : LocalDateTime)
+        +getWagonId() : String
+        +getBoxId() : String
+        +getSKU() : String
+        +getQuantity() : int
+        +getExpiryDate() : Optional<LocalDate>
+        +getReceivedDate() : LocalDateTime
+        +equals(obj : Object) : boolean
+        +hashCode() : int
+        +toString() : String
+        }
+
+    class Order{
+        -orderId
+        -dueDate
+        -priority
+        -orderLines
+        - processed
+        +Order(orderId : String, dueDate : LocalDateTime, priority : int)
+        +getOrderId() : String
+        +getDueDate() : LocalDateTime
+        +getPriority() : int
+        +getOrderLines() : LinkedList<OrderLine>
+        +addOrderLine(orderLineData : String[])
+        +getOrderIdInteger() : int
+        +setOrderId(orderId : String)
+        +setDueDate(dueDate : LocalDateTime)
+        +setPriority(priority : int)
+        +hashCode() : int
+        +equals(obj : Object) : boolean
+        +toString() : String
+        +compareTo(other : Order) : int
+        +tryAddOrderLine(orderLine: OrderLine): boolean
+        +isProcessed(): boolean
+        +markprocessed()
+        +getOrderLineByLineNo(lineNo: int): OrderLine
+
+
+        }
+
+    class OrderLine{
+        -orderId
+        -lineNo
+        -SKU
+        -requestedQty
+        -remainingRequiredQty
+        -allocatedQty
+        +OrderLine(orderId : String, lineNo : int, SKU : String, quantity : int)
+        +getOrderId() : String
+        +getLineNo() : int
+        +getSKU() : String
+        +getRequestedQty() : int
+        +getAllocatedQty() : int
+        +getStatus(): AllocationStatus
+        +hashCode(): int
+        +toString() : String
+        +equals(obj : Object) : boolean
+        }
+
+    class Return{
+        -returnId : String
+        -SKU : String
+        -quantity : int
+        -reason : String
+        -timeStamp : LocalDateTime
+        -expiryDate : Optional<LocalDate>
+        +Return(returnId : String, SKU : String, quantity : int, reason : String, timeStamp : LocalDateTime, expiryDate : LocalDate)
+        +getReturnId() : String
+        +getSKU() : String
+        +getQuantity() : int
+        +getReason() : String
+        +getTimeStamp() : LocalDateTime
+        +getExpiryDate() : Optional<LocalDate>
+        }
+
+    class Wagons{
+        -wagons : List<Wagon>
+        -wagonFactory : WagonFactory
+        +Wagons()
+        +getWagons() : List<Wagon>
+        +loadWagon(wagonData : String[])
+        -addWagon(wagon : Wagon)
+        -validateWagonData(wagonData : String[]) : boolean
+        }
+
+    class Orders{
+        -orders : Map<String, Order>
+        -pendingOrders: PriorityQueue<Order>
+        +Orders()
+        +getOrders() : Map<String, Order>
+        +loadOrder(orderData : String[])
+        +loadOrderLine(orderLineData : String[])
+        +getOrderById(orderId : String) : Order
+        +isDuplicateOderId(newOrderId : String) : boolean
+        +isDuplicateLine(orderLines : LinkedList<OrderLine>, newOrderLine : OrderLine) : boolean
+        +getOrderLines(orderId : String) : LinkedList<OrderLine>
+        +getPendingOrders(): PriorityQueue<Order>
+        }
+
+    class Returns{
+        -returns : List<Return>
+        -returnFactory : ReturnFactory
+        +Returns()
+        +getReturns() : List<Return>
+        +addReturn(returnData : String[])
+        }
+
+    class ReturnFactory{
+        +create(data : String[]) : Return
+        -validate(data : String[]) : boolean
+        }
+    class BayFactory{
+        +create(data : String[]) : Bay
+        -validate(data : String[]) : boolean
+        }
+    class OrderFactory{
+        +create(data : String[]) : Order
+        -validate(data : String[]) : boolean
+        }
+    class OrderLineFactory{
+        +create(data : String[]) : OrderLine
+        -validate(data : String[]) : boolean
+        }
+    class Box{
+        -boxId : String
+        -SKU : String
+        -quantity : int
+        -expiryDate : Optional<LocalDate>
+        -receivedAt : LocalDateTime
+        +Box(boxId : String, SKU : String, quantity : int, expiryDate : Optional<LocalDate>, receivedAt : LocalDateTime)
+        +getBoxId() : String
+        +getQuantity() : int
+        +getSKU() : String
+        +getExpiryDate() : Optional<LocalDate>
+        +getReceivedAt() : LocalDateTime
+        +isPerishable() : boolean
+        +isRestockBox() : boolean
+        +compareTo(other : Box) : int
+        +equals(obj : Object) : boolean
+        +hashCode() : int
+        +toString() : String
+        }
+        class BoxFactory{
+        +create(data : String[]) : Box
+        -validate(data : String[]) : boolean
+        +createRestockBox(returnId : String, SKU : String, quantity : int, expiryDate : String, receivedAt : String) : Box
+        }
+
+
+
+
+    note right of dataLoader : CSV Loading Process:\n1. loadBays() - Creates bays with warehouse/aisle info\n2. loadItems() - Loads item catalog\n3. loadWagons() - Validates against items\n4. loadOrders() - Creates orders\n5. loadOrderLines() - Links to orders\n6. loadReturns() - Loads returns
+
+    note right of Items : Uses Map<Item, LinkedList<Box>>\nMaintains boxes ordered by expiry date\nfor each item (FIFO for perishables)
+
+    dataLoader --> Wagons : loads
+    dataLoader --> Items : loads
+    dataLoader --> Orders : loads
+    dataLoader --> Returns : loads
+    dataLoader --> Warehouse : load
+    Warehouse --> Bay : contains
+    Wagons --> Items : validates SKU
+    Orders --> OrderLine : creates from CSV
+    Order "1" *-- "many" OrderLine : contains
+    Items "1" o-- "many" Item : contains
+    Orders "1" o-- "many" Order : contains
+    Returns "1" o-- "many" Return : contains
+
+    ItemFactory ..|> Factory : implements
+    OrderFactory ..|> Factory : implements
+    ReturnFactory ..|> Factory : implements
+    BayFactory ..|> Factory : implements
+    BoxFactory ..|> Factory : implements
+    OrderLineFactory ..|> Factory : implements
+
+    ItemFactory ..> Item : creates
+    Items ..> ItemFactory : uses
+    Wagons "1" o-- "many" Wagon : contains
+    ReturnFactory ..> Return : creates
+    Returns ..> ReturnFactory : uses
+    BayFactory ..> Bay : creates
+    Warehouse ..> BayFactory : uses
+    OrderFactory ..> Order : creates
+    Orders ..> OrderFactory : uses
+    Wagons ..> WagonFactory : uses
+    WagonFactory ..> Wagon : creates
+    BoxFactory ..> Box : creates
+    Wagons ..> BoxFactory : uses
+    Wagon "1" o-- "many" Box : contains
+
+
+    @enduml

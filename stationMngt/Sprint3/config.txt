@@ -1,0 +1,27 @@
+# USAC11 configuration file
+
+[USERS]
+count=3
+user=Alice Smith;username=alice;key=3;password=ALICE
+user=Admin Bob;username=bob;key=5;password=BOB
+user=Charlie Davis;username=charlie;key=2;password=CHARLIE
+
+[TRACKS]
+count=4
+track=id:1;state:F
+track=id:2;state:F
+track=id:3;state:M
+track=id:4;state:F
+
+[TRAINS]
+count=4
+train=id:1
+train=id:2
+train=id:3
+train=id:4
+
+[SENSORS]
+temp.buffer=10
+temp.window=5
+hum.buffer=10
+hum.window=5

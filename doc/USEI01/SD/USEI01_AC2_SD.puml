@@ -1,0 +1,116 @@
+@startuml
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+autonumber
+actor "Terminal Operator" as TO
+participant ":DispatchUI" as UI
+participant ":DispatchController" as CTRL
+participant "DispatchService"
+participant ":dispatchService\n:DispatchService" as SVC
+participant "WMSRepository" as WM
+participant ":WMSRepository\n:WMSRepository" as WMS
+participant "MovementRegistry" as MR
+participant "movementRegistry\n:MovementRegistry" as MR_SINGLETON
+participant ":orders\n:Orders" as ORDS
+participant ":order\n:Order" as ORD
+participant ":wagons\n:Wagons" as WAGS
+participant ":wagon\n:Wagon" as WAG
+participant ":orderLine\n:OrderLine" as ODL
+participant ":box\n:Box" as BOX
+
+
+activate TO
+    TO -> UI: asks to dispatch a order
+    activate UI
+        UI -> CTRL: create()
+        UI -> CTRL: getListOfOrdersIdsReadyToDispatch()
+        activate CTRL
+        CTRL -> "DispatchService" : create ()
+        CTRL -> SVC : getListOfOrdersIdsReadyToDispatch()
+            activate SVC
+                SVC -> WM: getInstance()
+                activate WM
+                    WM --> SVC: instance
+                deactivate WM
+                SVC -> MR : getInstance()
+                activate MR
+                    MR --> SVC : instance
+                deactivate MR
+                SVC -> WMS: getOrders()
+                activate WMS
+                    WMS --> SVC: orders
+                deactivate WMS
+                SVC -> WMS : getWagons()
+                activate WMS
+                    WMS --> SVC : wagons
+                deactivate WMS
+                SVC -> ORDS : getAllOrdersIdsReadyToDispatch()
+                activate ORDS
+                    ORDS --> SVC : listOfOrdersIdsReadyToDispatch
+                deactivate ORDS
+                SVC --> CTRL : listOfOrdersIdsReadyToDispatch
+            deactivate SVC
+            CTRL -> UI: listOfOrdersIdsReadyToDispatch
+            deactivate CTRL
+            UI --> TO : Select orderId to dispatch
+        deactivate UI
+            TO -> UI : selected orderId
+        activate UI
+            UI --> TO : confirm dispatch orderId
+        deactivate UI
+            TO -> UI : confirmed orderId
+        activate UI
+            UI -> CTRL: dispatchOrder(orderId)
+            activate CTRL
+            CTRL -> SVC : dispatchOrder(orderId)
+                activate SVC
+                    SVC -> ORDS : getOrderById(orderId)
+                    activate ORDS
+                        ORDS --> SVC : order
+                    deactivate ORDS
+                    SVC -> WAGS : getFirstEmptyWagon()
+                    activate WAGS
+                        WAGS --> SVC : wagon
+                    deactivate WAGS
+                    SVC -> ORD : getOrderLines()
+                        activate ORD
+                            ORD --> SVC : orderLines
+                        deactivate ORD
+                    loop for ordeLine in order
+                        SVC -> ODL : getAllocatedBoxesList()
+                        activate ODL
+                            ODL --> SVC : boxes
+                        deactivate ODL
+                        loop for box in boxes
+                            SVC -> WAGS : carryBoxToWagon(box, wagon)
+                            activate WAGS
+                            WAGS -> WAG : addBox(box)
+                                activate WAG
+                                    WAG --> WAGS : success
+                                deactivate WAG
+                            WAGS --> SVC : success
+                            deactivate WAGS
+                            SVC -> MR_SINGLETON : recordMovement(MovementType.DISPATCH, BoxId, SKU, location, destination, warehouse)
+                            activate MR_SINGLETON
+                                MR_SINGLETON --> SVC : success
+                            deactivate MR_SINGLETON
+                        end
+                    end
+                    SVC --> CTRL : success
+                deactivate SVC
+                CTRL --> UI : success
+            deactivate CTRL
+            UI --> TO : display success message
+        deactivate UI
+    deactivate TO
+
+
+
+
+
+
+
+
+
+@enduml

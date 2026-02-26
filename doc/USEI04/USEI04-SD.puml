@@ -1,0 +1,63 @@
+@startuml USEI04-Sequence-MVC
+skinparam sequenceMessageAlign center
+autonumber
+
+actor Picker
+participant "PickPathUI" as UI
+participant "PickPathController" as Ctrl
+participant "PickingPlanService" as App
+participant "Warehouses" as Repos
+participant "deterministicSweep\n(Strategy A)" as StratA
+participant "nearestNeighbour\n(Strategy B)" as StratB
+participant "DistanceCalculator" as Calc
+
+activate Picker
+Picker -> UI: requestSequence(allocations, warehouseId, executeBoth=true)
+
+activate UI
+UI -> Ctrl: sequence(PickRequest)
+
+activate Ctrl
+
+Ctrl -> App: buildStops(allocations)
+activate App
+App -> Repos: resolve/validate (warehouseId, aisle, bay)
+App -> App: group by (warehouseId,aisle,bay)\n sum qty -> stops
+App --> Ctrl: List<PickStop>
+deactivate App
+
+Ctrl -> App: sequence(stops, StratA, Calc)
+activate App
+App -> StratA: sequence(stops, Calc)
+activate StratA
+StratA --> App: orderedStopsA
+deactivate StratA
+App -> Calc: totalDistance(origin=(0,0), orderedStopsA)
+activate Calc
+Calc --> App: totalA
+deactivate Calc
+App --> Ctrl: PickPath A
+deactivate App
+
+Ctrl -> App: sequence(stops, StratB, Calc)
+activate App
+App -> StratB: sequence(stops, Calc)
+activate StratB
+StratB --> App: orderedStopsB
+deactivate StratB
+App -> Calc: totalDistance(origin=(0,0), orderedStopsB)
+activate Calc
+Calc --> App: totalB
+deactivate Calc
+App --> Ctrl: PickPath B
+deactivate App
+
+Ctrl -> UI: PickResponse{ pathA, pathB }
+deactivate Ctrl
+
+UI -> Picker: render(paths, totals)
+deactivate UI
+
+deactivate Picker
+
+@enduml

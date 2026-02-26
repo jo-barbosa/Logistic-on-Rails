@@ -1,0 +1,30 @@
+2025-10-24 18:56:39 | returnId=RET00014 | sku=SKU0001 | action=Restocked | qty=12
+2025-10-24 18:56:39 | returnId=RET00023 | sku=SKU0024 | action=Discarded
+2025-10-24 18:56:39 | returnId=RET00027 | sku=SKU0013 | action=Discarded
+2025-10-24 18:56:39 | returnId=RET00019 | sku=SKU0021 | action=Restocked | qty=15
+2025-10-24 18:56:39 | returnId=RET00003 | sku=SKU0003 | action=Restocked | qty=17
+2025-10-24 18:56:39 | returnId=RET00022 | sku=SKU0003 | action=Discarded
+2025-10-24 18:56:39 | returnId=RET00025 | sku=SKU0025 | action=Restocked | qty=2
+2025-10-24 18:56:39 | returnId=RET00026 | sku=SKU0021 | action=Discarded
+2025-10-24 18:56:39 | returnId=RET00030 | sku=SKU0005 | action=Restocked | qty=14
+2025-10-24 18:56:39 | returnId=RET00029 | sku=SKU0020 | action=Discarded
+2025-10-24 18:56:39 | returnId=RET00020 | sku=SKU0016 | action=Restocked | qty=16
+2025-10-24 18:56:39 | returnId=RET00012 | sku=SKU0024 | action=Discarded
+2025-10-24 18:56:39 | returnId=RET00024 | sku=SKU0003 | action=Restocked | qty=14
+2025-10-24 18:56:39 | returnId=RET00021 | sku=SKU0003 | action=Restocked | qty=14
+2025-10-24 18:56:39 | returnId=RET00010 | sku=SKU0024 | action=Restocked | qty=1
+2025-10-24 18:56:39 | returnId=RET00009 | sku=SKU0011 | action=Discarded
+2025-10-24 18:56:39 | returnId=RET00005 | sku=SKU0013 | action=Discarded
+2025-10-24 18:56:39 | returnId=RET00011 | sku=SKU0002 | action=Discarded
+2025-10-24 18:56:39 | returnId=RET00016 | sku=SKU0002 | action=Restocked | qty=8
+2025-10-24 18:56:39 | returnId=RET00001 | sku=SKU0009 | action=Restocked | qty=19
+2025-10-24 18:56:39 | returnId=RET00017 | sku=SKU0004 | action=Discarded
+2025-10-24 18:56:39 | returnId=RET00028 | sku=SKU0022 | action=Restocked | qty=11
+2025-10-24 18:56:39 | returnId=RET00007 | sku=SKU0017 | action=Discarded
+2025-10-24 18:56:39 | returnId=RET00015 | sku=SKU0023 | action=Discarded
+2025-10-24 18:56:39 | returnId=RET00004 | sku=SKU0005 | action=Discarded
+2025-10-24 18:56:39 | returnId=RET00013 | sku=SKU0017 | action=Restocked | qty=16
+2025-10-24 18:56:39 | returnId=RET00002 | sku=SKU0008 | action=Discarded
+2025-10-24 18:56:39 | returnId=RET00008 | sku=SKU0023 | action=Restocked | qty=1
+2025-10-24 18:56:39 | returnId=RET00018 | sku=SKU0018 | action=Discarded
+2025-10-24 18:56:39 | returnId=RET00006 | sku=SKU0021 | action=Restocked | qty=1

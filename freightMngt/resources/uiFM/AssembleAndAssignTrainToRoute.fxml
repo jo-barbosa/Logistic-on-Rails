@@ -1,0 +1,149 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ListView?>
+<?import javafx.scene.control.SplitPane?>
+<?import javafx.scene.control.TableColumn?>
+<?import javafx.scene.control.TableView?>
+<?import javafx.scene.control.TabPane?>
+<?import javafx.scene.control.Tab?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.VBox?>
+
+<BorderPane xmlns="http://javafx.com/javafx"
+            xmlns:fx="http://javafx.com/fxml"
+            fx:controller="uiFM.AssembleAndAssignTrainToRouteGUIController"
+            prefHeight="800.0" prefWidth="1200.0">
+
+    <top>
+        <VBox spacing="10" alignment="CENTER_LEFT" style="-fx-background-color: #eee; -fx-padding: 15;">
+            <Label text="Assemble &amp; Assign Train to Route" style="-fx-font-size: 24px; -fx-font-weight: bold;"/>
+            <Label text="Select a route (defines wagons), select a free train, and add locomotives to form the train composition."
+                   style="-fx-font-size: 12px; -fx-text-fill: #666;"/>
+            <Label fx:id="lblStatus" text="Step 1: Select route → Step 2: Select train → Step 3: Add locomotives → Step 4: Save." textFill="blue"/>
+            <Label fx:id="lblRouteInfo" text="No route selected yet" style="-fx-font-weight: bold; -fx-text-fill: #333;"/>
+            <Label fx:id="lblTrainInfo" text="No train selected yet" style="-fx-font-weight: bold; -fx-text-fill: #333;"/>
+        </VBox>
+    </top>
+
+    <center>
+        <TabPane tabClosingPolicy="UNAVAILABLE">
+            <!-- Tab 1: Select Route & Train -->
+            <Tab text="1. Select Route &amp; Train">
+                <SplitPane dividerPositions="0.5">
+                    <VBox spacing="10" style="-fx-padding: 10;">
+                        <Label text="Available Planned Routes" style="-fx-font-weight: bold; -fx-font-size: 14px;"/>
+                        <Label text="Each route defines which freights (and their wagons) need to be transported."
+                               style="-fx-font-size: 11px; -fx-text-fill: #666;"/>
+                        <TableView fx:id="tableRoutes" VBox.vgrow="ALWAYS">
+                            <columns>
+                                <TableColumn fx:id="colRouteId" text="Route ID" prefWidth="80"/>
+                                <TableColumn fx:id="colRouteDescription" text="Description" prefWidth="450"/>
+                            </columns>
+                        </TableView>
+                        <Button text="✓ Select This Route" onAction="#handleSelectRoute"
+                                maxWidth="Infinity"
+                                style="-fx-background-color: #4CAF50; -fx-text-fill: white; -fx-font-weight: bold; -fx-font-size: 14px; -fx-padding: 10;"/>
+                    </VBox>
+
+                    <VBox spacing="10" style="-fx-padding: 10;">
+                        <Label text="Available Free Trains" style="-fx-font-weight: bold; -fx-font-size: 14px;"/>
+                        <Label text="Select a free train. You will then add locomotives to form this train's composition."
+                               style="-fx-font-size: 11px; -fx-text-fill: #666;"/>
+                        <TableView fx:id="tableTrains" VBox.vgrow="ALWAYS">
+                            <columns>
+                                <TableColumn fx:id="colTrainId" text="Train ID" prefWidth="80"/>
+                                <TableColumn fx:id="colTrainCode" text="Code" prefWidth="200"/>
+                                <TableColumn fx:id="colTrainMaxLength" text="Max Length (m)" prefWidth="120"/>
+                            </columns>
+                        </TableView>
+                        <Button text="✓ Select This Train" onAction="#handleSelectTrain"
+                                maxWidth="Infinity"
+                                style="-fx-background-color: #2196F3; -fx-text-fill: white; -fx-font-weight: bold; -fx-font-size: 14px; -fx-padding: 10;"/>
+                    </VBox>
+                </SplitPane>
+            </Tab>
+
+            <!-- Tab 2: Add Locomotives -->
+            <Tab text="2. Add Locomotives">
+                <SplitPane dividerPositions="0.5" orientation="VERTICAL">
+                    <VBox spacing="10" style="-fx-padding: 10;">
+                        <Label text="Free Locomotives (Available to Add)" style="-fx-font-weight: bold; -fx-font-size: 14px;"/>
+                        <Label text="Select locomotives to add to the train. These + the route's wagons form the complete train."
+                               style="-fx-font-size: 11px; -fx-text-fill: #666;"/>
+                        <TableView fx:id="tableFreeLocos" VBox.vgrow="ALWAYS">
+                            <columns>
+                                <TableColumn fx:id="colFreeLocoId" text="Loco ID" prefWidth="70"/>
+                                <TableColumn fx:id="colFreeLocoName" text="Name" prefWidth="150"/>
+                                <TableColumn fx:id="colFreeLocoPower" text="Power (kW)" prefWidth="100"/>
+                                <TableColumn fx:id="colFreeLocoLength" text="Length (m)" prefWidth="100"/>
+                                <TableColumn fx:id="colFreeLocoWeight" text="Weight (t)" prefWidth="100"/>
+                                <TableColumn fx:id="colFreeLocoTraction" text="Traction (kN)" prefWidth="110"/>
+                            </columns>
+                        </TableView>
+                        <Button text="+ Add Selected Locomotive to Train" onAction="#handleSelectLocomotive"
+                                maxWidth="Infinity"
+                                style="-fx-background-color: #FF9800; -fx-text-fill: white; -fx-font-weight: bold; -fx-font-size: 14px; -fx-padding: 10;"/>
+                    </VBox>
+
+                    <SplitPane dividerPositions="0.5">
+                        <VBox spacing="10" style="-fx-padding: 10;">
+                            <Label text="✓ Selected Locomotives (Part of this train composition)"
+                                   style="-fx-font-weight: bold; -fx-font-size: 14px; -fx-text-fill: #4CAF50;"/>
+                            <Label text="These locomotives will pull the train's wagons."
+                                   style="-fx-font-size: 11px; -fx-text-fill: #666;"/>
+                            <ListView fx:id="listSelectedLocos" VBox.vgrow="ALWAYS"
+                                      style="-fx-background-color: #f0fff0;"/>
+                        </VBox>
+
+                        <VBox spacing="10" style="-fx-padding: 10;">
+                            <Label text="ℹ In-Transit Locomotives (Info Only - Cannot add)"
+                                   style="-fx-font-weight: bold; -fx-font-size: 14px; -fx-text-fill: #999;"/>
+                            <Label text="These locomotives are in transit. Shows final destination of their route."
+                                   style="-fx-font-size: 11px; -fx-text-fill: #666;"/>
+                            <ListView fx:id="listInTransitLocos" VBox.vgrow="ALWAYS"/>
+                        </VBox>
+                    </SplitPane>
+                </SplitPane>
+            </Tab>
+
+            <!-- Tab 3: View Wagons (Read-only info) -->
+            <Tab text="3. View Wagons (Auto-Included)">
+                <SplitPane dividerPositions="0.6" orientation="VERTICAL">
+                    <VBox spacing="10" style="-fx-padding: 10;">
+                        <Label text="Required Freight Wagons (From selected route's freights)"
+                               style="-fx-font-weight: bold; -fx-font-size: 14px;"/>
+                        <Label text="These wagons are automatically included based on the route's freight assignments. Sorted by distance from route start."
+                               style="-fx-font-size: 11px; -fx-text-fill: #666;"/>
+                        <TableView fx:id="tableRequiredWagons" VBox.vgrow="ALWAYS">
+                            <columns>
+                                <TableColumn fx:id="colWagonId" text="Wagon ID" prefWidth="80"/>
+                                <TableColumn fx:id="colWagonStation" text="Parked Station" prefWidth="150"/>
+                                <TableColumn fx:id="colWagonDistance" text="Distance" prefWidth="80"/>
+                                <TableColumn fx:id="colWagonDescription" text="Description" prefWidth="400"/>
+                            </columns>
+                        </TableView>
+                    </VBox>
+
+                    <VBox spacing="10" style="-fx-padding: 10;">
+                        <Label text="ℹ In-Transit Freight Wagons (Info Only)"
+                               style="-fx-font-weight: bold; -fx-font-size: 14px; -fx-text-fill: #999;"/>
+                        <ListView fx:id="listInTransitWagons" VBox.vgrow="ALWAYS"/>
+                    </VBox>
+                </SplitPane>
+            </Tab>
+        </TabPane>
+    </center>
+
+    <bottom>
+        <HBox spacing="20" alignment="CENTER" style="-fx-padding: 10 20 10 20; -fx-background-color: white; -fx-border-color: #ccc; -fx-border-width: 1 0 0 0;">
+            <Button text="Back to Freight Menu" onAction="#handleVoltar"
+                    style="-fx-font-size: 13px; -fx-padding: 8 35; -fx-background-color: #4CAF50; -fx-text-fill: white; -fx-cursor: hand;"/>
+            <Button text="Save Planned Train Route" onAction="#handleSave"
+                    style="-fx-font-size: 14px; -fx-font-weight: bold; -fx-padding: 10 30; -fx-background-color: #2196F3; -fx-text-fill: white; -fx-cursor: hand;"/>
+        </HBox>
+    </bottom>
+
+</BorderPane>

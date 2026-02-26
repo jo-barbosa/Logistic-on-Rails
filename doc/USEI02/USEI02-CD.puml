@@ -1,0 +1,189 @@
+@startuml
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+
+
+  class AllocateOrdersUI
+
+  class AllocateOrdersController {
+    - service: AllocationService
+    - repository: WHSRepository
+    - warehouse: Warehouse
+    - orders: Orders
+    - modeByOrderIdMap: Map<String, AllocationMode>
+    - warehouseId: String
+    - result: LinkedList<OrderLine>
+    + create(warehouseId: String)
+    + allocate()
+    + changeMode(orderId: String, selectedMode: AllocationMode)
+    + getAllocationModes(): List<AllocationMode>
+    + createModeByOrderIdMap(): Map<String, AllocationMode>
+    + displayAllocation()
+    + displayEligibility()
+  }
+
+
+  class WHSRepository {
+  - orders: Orders
+  - warehouses: Warehouses
+  - allocations: Map<String, LinkedList<Allocation>>
+  + getInstance()
+  + getOrders: Orders
+  + getWarehouse(warehouseId: String): Warehouse
+  + saveAllocations(warehouseId: String, orders: Orders)
+  }
+
+  class Warehouses {
+  - warehouses: Map<String, Warehouse>
+  + getWarehouse(warehouseId: String): warehouse
+  }
+
+  class AllocationService {
+    - warehouse: Warehouse
+    - orders: Orders
+    - modeByOrderIdMap: Map<String, AllocationMode>
+    - result: List<OrderLines>
+    + allocate()
+    + tryAllocate(listBoxes: LinkedList<Box>, requiredQty: int): int
+    + calculatePickQty(remainingRequiredQty: int, availableQty: int): int
+    + execute(orderLine: OrderLine, remainingRequiredQty: int, mode: AllocationMode)
+
+  }
+
+  class BoxFactory {
+  + createAllocationBox(box: Box, pickQty: int): Box
+  }
+
+
+  enum AllocationMode {
+    STRICT
+    PARTIAL
+  }
+
+  class Warehouse {
+      - warehouseId: String
+      - skuBoxMap: Map<String, LinkedList<Box>>
+      + getBoxesBySKU(SKU: String): LinkedList<Box>
+      + removeEmptyBox(box: Box)
+
+
+  }
+
+  class Orders {
+    - orders: Map<String, Order>
+    - pendingOrders: PriorityQueue<Order>
+    + getOrders(): Map<String, Order>
+    + getPendingOrders(): PriorityQueue<Order>
+  }
+
+  class Order {
+    - orderlines: LinkedList<OrderLine>
+    + getOrderLines(): LinkedList<OrderLine>
+    + markProcessed()
+  }
+
+  class OrderLine {
+    - orderId: String
+    - lineNo: int
+    - SKU: String
+    - requestedQty: int
+    - remainingRequiredQty: int
+    - picks: Map<Box, Integer> picks
+    - status: AllocationStatus
+    + getSKU(): String
+    + getRequestedQty(): int
+    + setStatus(remainingRequiredQty: int)
+  }
+
+
+  class Box {
+    - boxId: String
+    - SKU: String
+    - quantity: int
+    - warehouseId: String
+    - aisleId: String
+    - bayId: String
+    + getQuantity(): int
+    + pick(pickQty: int)
+  }
+
+  enum AllocationStatus {
+    ELIGIBLE
+    PARTIAL
+    UNDISPATCHABLE
+    UNPROCESSED
+  }
+
+
+  class AllocationMapper {
+    + toFragmentDTO(result: List<OrderLine>): allocationDTO
+  }
+
+    class EligibilityMapper {
+    + toEligibilityDTO(result: List<OrderLine>): eligibilityDTO
+    }
+
+
+  class LineEligibilityDTO {
+    + orderId: String
+    + lineNo: int
+    + sku: String
+    + requestedQty: int
+    + allocatedQty: int
+    + status: String
+
+  }
+
+  class AllocationFragmentDTO {
+    + orderId: String
+    + lineNo: int
+    + sku: String
+    + qty: int
+    + boxId: String
+    + aisle: String
+    + bay: String
+  }
+
+
+
+' -------- Relationships --------
+AllocateOrdersUI --> AllocateOrdersController
+
+' Controller composes its service (lifecycle-owned), references repo/warehouse/orders
+AllocateOrdersController *-- AllocationService
+AllocateOrdersController ..> WHSRepository
+AllocateOrdersController --> Warehouse
+AllocateOrdersController --> Orders
+AllocateOrdersController ..> AllocationMapper
+AllocateOrdersController ..> EligibilityMapper
+
+' Repository owns Orders and Warehouses; saves lines per warehouseId
+WHSRepository o-- Orders
+WHSRepository o-- Warehouses
+WHSRepository ..> OrderLine
+
+' Service uses warehouse & orders, plus mode map and a BoxFactory
+AllocationService o-- Warehouse
+AllocationService o-- Orders
+AllocationService ..> AllocationMode
+AllocationService ..> OrderLine
+AllocationService ..> BoxFactory
+BoxFactory --> Box
+
+' Domain aggregates
+Orders o-- "0..*" Order
+Order o-- "0..*" OrderLine
+
+OrderLine ..> AllocationStatus
+OrderLine --> Box
+
+Warehouses o-- "0..*" Warehouse
+Warehouse o-- "0..*" Box
+
+' Mapping layer
+AllocationMapper ..> OrderLine
+EligibilityMapper ..> OrderLine
+AllocationMapper ..> AllocationFragmentDTO
+EligibilityMapper ..> LineEligibilityDTO
+
+@enduml

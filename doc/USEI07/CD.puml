@@ -1,0 +1,158 @@
+@startuml
+skinparam packageStyle rectangle
+skinparam shadowing false
+skinparam line type polyline
+skinparam classBorderColor #000000
+skinparam classBackgroundColor #FFFFFF
+skinparam noteBackgroundColor #FFFF88
+skinparam noteBorderColor #000000
+
+' ====== Interfaces ======
+interface "Comparable<E>" as ComparableT {
+    + compareTo(): int
+}
+
+interface KDTreeNodeInterface {
+    + getPoint(): Point2D.Double
+}
+
+' ====== Core domain classes ======
+class Station {
+- name: String
+  - country: String
+  - timeZone: String
+  - timeZoneGroup: String
+  - latitude: double
+  - longitude: double
+  - isCity: boolean
+  - isMainStation: boolean
+  - isAirport: boolean
+  + getName(): String
+  + getCountry(): String
+  + getTimeZone(): String
+  + getTimeZoneGroup(): String
+  + getLatitude(): double
+  + getLongitude(): double
+  + compareTo(other: Station): int
+  + getPoint(): Point2D.Double
+}
+
+Station ..|> ComparableT : implements
+Station ..|> KDTreeNodeInterface : implements
+
+' ====== Trees ======
+class BST<E> {
+    + root(): Node<E>
+    + isEmpty(): boolean
+    + find(): Node<E>
+    + insert(): void
+    + remove(): void
+    + size(): int
+    + height(): int
+    + smallestElement(): E
+    + largestElement(): E
+    + inOrder(): Iterable<E>
+    + preOrder(): Iterable<E>
+    + posOrder(): Iterable<E>
+    + nodesByLevel(): Map<Integer, List<E>>
+    + processBstByLevel(): void
+    + toString(): String
+}
+
+class AVL<E> {
+  - root: Node<E>
+  + insert(element: E): void
+  + remove(element: E): void
+  + find(element: E): E
+  + searchRange(min: E, max: E): Iterable<E>
+  + equals(otherObj: Object): boolean
+  + inOrder(): Iterable<E>
+}
+
+AVL--|> BST : extends
+
+class KDTree<E extends Comparable<E> & KDTreeNodeInterface>{
+    + insert(): KDNode<E>
+    + buildFromSortedLists(): KDNode<E>
+    + nodeCount(): int
+    + treeHeight(): int
+    + distinctBucketSizes(): Set<Integer>
+    + collectBucketSizes(): void
+    + printBucketsInOrder(): void
+    + printBucketsInOrderWithAxis(): void
+    + find(Point2D point): KDNode<E>
+
+}
+
+KDTree --|> BST : extends
+
+
+' ====== KDNode (nested node type for KDTree) ======
+class KDNode<E extends Comparable<E> & KDTreeNodeInterface>{
+        - Point2D.Double coords
+        - ArrayList<E> bucket
+        - boolean divX
+        + getX(): double
+        + getY(): double
+        + isDivX(): boolean
+        + getCoords(): Point2D.Double
+        + getBucket(): ArrayList<E>
+        + addToBucket(): void
+        + getBucketSize(): int
+        + getLeft(): KDNode<E>
+        + getRight(): KDNode<E>
+        + setLeft(): void
+        + setRight(): void
+        + samePoint(): boolean
+}
+
+class Node<E>{
+    - element: E
+    - left: Node<E>
+    - right: Node<E>
+}
+BST *-- Node: root
+KDNode --|> Node: extends
+KDTree *-- KDNode : root
+KDNode o-- "0..*" Station : bucket elements
+
+class Stations {
+  - factory: StationFactory
+  - stationList: List<Station>
+  - avlByLatitude: AVL<Double, SortedSet<Station>>
+  - avlByLongitude: AVL<Double, SortedSet<Station>>
+  - avlByTimezoneGroupCountry: AVL<TimezoneCountryKey, SortedSet<Station>>
+  - KDtree: KDTree<Station>
+  + loadStation(data: String[]): void
+  + removeStation(station: Station): boolean
+  + size(): int
+  + isEmpty(): boolean
+  + contains(station: Station): boolean
+  + clear(): void
+  + findStationsByLatitude(latitude: double): SortedSet<Station>
+  + findStationsByLongitude(longitude: double): SortedSet<Station>
+  + findStationsByTimezoneGroupandCountry(timeZoneGroup: String, country: String): SortedSet<Station>
+  + findStationsByLatitudeRange(minLat: double, maxLat: double): Iterable<SortedSet<Station>>
+  + findStationsByLongitudeRange(minLon: double, maxLon: double): Iterable<SortedSet<Station>>
+  + findStationsByTimezoneGroupandCountryRange(timeZoneGroup: String): Iterable<SortedSet<Station>>
+  + getAvlByLatitude(): AVL<Double, SortedSet<Station>>
+  + getAvlByLongitude(): AVL<Double, SortedSet<Station>>
+  + getAvlByTimezoneGroupCountry(): AVL<TimezoneCountryKey, SortedSet<Station>>
+  + getStationList(): List<Station>
+  + setUpKDTUsingBothAvls(): void
+}
+
+Stations *-- "0..*" Station
+Stations *-- "1" AVL : avlByLongitude / avlByLatitude
+Stations *-- "1" KDTree : kdTree
+
+class DataLoader {
+  - stations: Stations
+  + loadStations(): void
+  + getStations(): Stations
+}
+
+DataLoader --> Stations : populates
+DataLoader --> Station : creates
+
+@enduml

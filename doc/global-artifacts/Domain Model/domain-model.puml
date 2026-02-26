@@ -1,0 +1,524 @@
+@startuml
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+left to right direction
+hide methods
+hide circle
+allowmixing
+
+' --- Sprint-2 additions ---
+skinparam class {
+  BackgroundColor<<S2>> #C6DBEF
+  BorderColor<<S2>> #08519C
+}
+' We'll also color Sprint-2 associations with RoyalBlue
+' Example: A -[#2B6CB0]- B
+
+' RAILWAY NETWORK '
+package "Railway Network Management System" as NET {
+
+' =======================
+' SPRINT 3 ADDITIONS (green)
+' =======================
+skinparam class {
+  BackgroundColor<<S3>> #DFF5E1
+  BorderColor<<S3>> #1B7F3A
+}
+' We'll also color Sprint-3 associations with a green
+' Example: A -[#1B7F3A]- B
+
+
+' --- Core runtime/persistence concepts missing for scheduling/dispatch ---
+
+class Schedule <<S3>> {
+  scheduleId
+  departureTime
+  arrivalTime
+  status
+}
+
+class RouteSegment <<S3>> {
+  routeSegmentId
+  seqNo
+  direction   ' A2B | B2A
+  stopAtNodeB ' 0/1
+}
+
+class TrainLocomotive <<S3>> {
+  trainLocomotiveId
+  startDate
+  endDate
+}
+
+class TrainFreight <<S3>> {
+  trainFreightId
+  startDate
+  endDate
+}
+
+class Freight <<S3>> {
+  freightId
+  startDate
+  endDate
+}
+
+class FreightWagon <<S3>> {
+  freightWagonId
+  startDate
+  endDate
+}
+
+
+' --- Sprint 3 relations (green) ---
+' Schedule links a Train to a Route for an actual execution window
+Train "1" -[#1B7F3A]- "0..*" Schedule : has >
+Route "1" -[#1B7F3A]- "0..*" Schedule : isScheduledIn >
+
+' Route becomes operationally defined by ordered RouteSegments (direction + seqNo + stopAtNodeB)
+Route "1" -[#1B7F3A]- "1..*" RouteSegment : consistsOf >
+RouteSegment "1" -[#1B7F3A]- "1" RailLine : uses >
+
+' Train composition must be modelled as join-entities with time validity
+Train "1" -[#1B7F3A]- "0..*" TrainLocomotive : assigned >
+TrainLocomotive "0..*" -[#1B7F3A]- "1" Locomotive : locomotive >
+
+Train "1" -[#1B7F3A]- "0..*" TrainFreight : carries >
+TrainFreight "0..*" -[#1B7F3A]- "1" Freight : freight >
+
+' Freight has wagons (time-valid)
+Freight "1" -[#1B7F3A]- "1..*" FreightWagon : includes >
+FreightWagon "0..*" -[#1B7F3A]- "1" Wagon : wagon >
+
+' Freight has origin/destination nodes (matches your DB NodeA/NodeB)
+LineNode "1" -[#1B7F3A]- "0..*" Freight : originNodeA >
+LineNode "1" -[#1B7F3A]- "0..*" Freight : destinationNodeB >
+
+
+  class CorporationRole {
+    roleId
+    roleName
+  }
+
+  class Corporation {
+    corporationId
+    name
+    VATNumber
+  }
+
+  class Gauge {
+    gaugeId
+    widthMm
+    name
+  }
+
+  class NodeType {
+    nodeTypeId
+    type
+  }
+
+  class LineNode <<S3>> {
+    nodeId
+    name
+    coordinates
+
+  }
+
+  class RailLine <<S3>> {
+    lineId
+    name
+    distance
+    cost
+    capacity
+  }
+
+  class LineSegment {
+    lineSegmentId
+    isElectrified
+    lengthM
+    maxWeightKgM
+    speedLimitKmH
+    seqNo
+    numberOfTracks
+  }
+
+  ' ---- Associations from FKs ----
+  CorporationRole "1" -- "0..*" Corporation : categorizes >
+  Corporation "1" -- "0..*" RailLine : owns >
+  Gauge "1" -- "0..*" RailLine : uses >
+  NodeType "1" -- "0..*" LineNode : classifies >
+  LineNode "1" -- "0..*" RailLine : nodeA >
+  LineNode "1" -- "0..*" RailLine : nodeB >
+  RailLine "1" -- "1..*" LineSegment : has >
+
+
+  class BogieType {
+    bogieTypeId
+    bogieTypeName
+  }
+
+  class WagonType {
+    wagonTypeId
+    typeName
+  }
+
+  class WagonModel {
+    wagonModelId
+    wagonModelName
+    numberOfBogies
+    lengthMM
+    widthMM
+    heightMM
+    weightT
+    maxSpeed
+    payloadCapacityT
+    volumeCapacityM3
+  }
+
+  class Wagon {
+    wagonId
+    number
+    yearInService
+  }
+
+  class LocomotiveModel {
+    modelId
+    modelName
+    powerKw
+    maxSpeed
+    lengthM
+    widthM
+    heightM
+    weightT
+    numberOfBogies
+    operationalSpeedKmH
+    tractionKN
+  }
+
+  class Locomotive {
+    locoId
+    yearInService
+    totalWeightT
+    name
+  }
+
+  class LocomotiveDiesel {
+    locoDieselId
+    fuelCapacityL
+  }
+
+  class LocomotiveElectric {
+    locoElectricId
+    voltageKv
+    frequencyHz
+  }
+
+  ' ---- Associations from FKs ----
+  BogieType "1" -- "0..*" WagonModel : typed >
+  BogieType "1" -- "0..*" LocomotiveModel : typed >
+  Gauge "1" -- "0..*" WagonModel : uses >
+  Gauge "1" -- "0..*" LocomotiveModel : uses >
+  WagonType "1" -- "0..*" WagonModel : category >
+  WagonType "1" -- "0..*" Wagon : category >
+  WagonModel "1" -- "0..*" Wagon : instanceOf >
+  LocomotiveModel "1" -- "0..*" Locomotive : instanceOf >
+  Corporation "1" -- "0..*" Wagon : owns >
+  Corporation "1" -- "0..*" Locomotive : owns >
+  Locomotive "1" -- "0..1" LocomotiveDiesel : subtype >
+  Locomotive "1" -- "0..1" LocomotiveElectric : subtype >
+
+  Train "1" -- "0..1" Locomotive: has >
+  Train "1" -- "0..1" Wagon: has >
+
+  ' =======================
+  ' SPRINT 2 ADDITIONS (blue)
+  ' =======================
+
+  class Train <<S2>> {
+    trainId
+    plannedDepartureDT
+    status
+    totalWeightT
+  }
+
+  class Route <<S2>> {
+    routeId
+    type  ' simple | complex
+  }
+
+  class RouteStop <<S2>> {
+    plannedArrivalDT
+    plannedDepartureDT
+  }
+
+
+  class Scheduler <<S2>> {
+  }
+
+  class CrossingOperation <<S2>> {
+    whenDT
+    notes
+  }
+
+
+
+  class StationMetadata <<S2>> {
+    latitude
+    longitude
+    country
+    timeZone
+    timeZoneGroup
+    isCity
+    isMainStation
+    isAirport
+  }
+    class RefrigeratedArea <<S2>> {
+    }
+
+    class GrainSilo <<S2>> {
+    }
+
+  LineNode "1" -[#2B6CB0]- "0..*" RefrigeratedArea: connects >
+  LineNode "1" -[#2B6CB0]- "0..*" GrainSilo: connects >
+
+  Scheduler "1" -[#2B6CB0]- "*" Train : dispatches >
+  Scheduler "1" -[#2B6CB0]- "*" Route : plans >
+
+  Train "1" -[#2B6CB0]- "1" Route : follows >
+  Route "1" -[#2B6CB0]- "1..*" RouteStop : includes >
+  Route "1" -[#2B6CB0]- "1..*" LineSegment : covers >
+  RouteStop "1" -[#2B6CB0]- "1" LineNode : at >
+  CrossingOperation "1" -[#2B6CB0]- "1" LineNode : at >
+  CrossingOperation "1" -[#2B6CB0]- "1" Train : involves >
+  Scheduler "1" -[#2B6CB0]- "1" CrossingOperation : manages >
+
+
+  Train "1" -[#2B6CB0]- "1..*" Locomotive : consist >
+  Train "1" -[#2B6CB0]- "0..*" Wagon : hauls >
+
+  LineNode "1" -[#2B6CB0]- "0..1" StationMetadata : metadata >
+}
+
+' WAREHOUSE MANAGEMENT SYSTEM '
+package "WAREHOUSE MANAGEMENT SYSTEM" as WMS {
+  class Warehouse {
+    warehouseId
+  }
+
+
+
+  class Aisle {
+    aisleID
+  }
+
+  class Bay {
+      bayID
+    }
+
+  class Box {
+    boxID
+  }
+
+  class Item {
+    SKU
+    name
+    unit
+    volume
+    unitWeight
+  }
+
+  class ItemCategory {
+  }
+
+  class Perishable {
+  expirationDate
+  }
+
+  class NonPerishable {
+
+  }
+
+  class InventoryLogic {
+  }
+
+  class FIFO {
+  }
+
+  class FEFO {
+  }
+
+  InventoryLogic <|-- FIFO
+  InventoryLogic <|-- FEFO
+
+  UnloadService "1" -- "1" InventoryLogic: has >
+
+  Item "1" -- "1" ItemCategory: has >
+  ItemCategory <|-- Perishable
+  ItemCategory <|-- NonPerishable
+
+  class WarehouseManagementService {
+
+  }
+
+  WarehouseManagementService "1" -- "*" Warehouse: manages >
+  WarehouseManagementService "1" -- "1" UnloadService : has >
+  WarehouseManagementService "1" -- "1" RestockService : has >
+  WarehouseManagementService "1" -- "1" DispatchService : has >
+  WarehouseManagementService "1" -- "1" ReturnProcessor : has >
+  WarehouseManagementService "1" -- "1" AllocationService : has >
+
+  DispatchService "1" -- "*" Dispatch : handles >
+  ReturnProcessor "1" -- "*" Return: handles >
+  RestockService "1" -- "*" Restock: handles >
+  UnloadService "1" -- "*" Box: handles >
+  Restock "1" -- "*" Box: generate >
+
+  class UnloadService {
+  }
+
+  class RestockService {
+  }
+
+  class DispatchService {
+  }
+
+  class Discard {
+  }
+
+  class Order {
+    orderId
+    dueDate
+    priority
+  }
+
+  class OrderLine {
+    lineNo
+    SKU
+    requestedQty
+    allocatedQty
+  }
+
+  class Status {
+  }
+
+  class AllocationMode {
+  }
+
+  class Return {
+  }
+
+  class returnReasonType {
+  }
+
+  Return "1" -- "1" returnReasonType: has >
+
+  class ReturnProcessor {
+
+  }
+
+  class Quarantine {
+  }
+
+  Quarantine "1" -- "1" Inspection: generate >
+
+  LineNode "1" .. "0..*" Warehouse: connects >
+
+  Warehouse "1" -- "1..*" Aisle: has >
+  Aisle "1" -- "1..*" Bay: has >
+  Bay "1" -- "1..*" Box: has >
+  Box "1" -- "1" Item: has >
+  Wagon "1" .. "1..*" Box: transports>
+
+  Order "1" -- "1..*" OrderLine
+  OrderLine "1" -- "1..*" PickFragment : produces >
+  OrderLine "1" -- "1" Item: requests >
+  Return "1" -- "1" Quarantine : generate >
+
+  OrderLine "1" -- "1" Status: has >
+  AllocationMode "1" -- "1" Status: produces >
+
+  Inspection "1" -- "1" Restock: result >
+  Inspection "1" -- "1" Discard: result >
+
+  class Allocation {
+  }
+
+  class AllocationService {
+  }
+  AllocationService "1" -- "*" Allocation: manages >
+  AllocationService "1" -- "*" AllocationMode: uses >
+  AllocationService "1" -- "*" Order: processes >
+
+  class Trolley {
+   usedWeight
+   capacityWeight
+   utilization
+  }
+
+  Order "1" -- "1" PackingHeuristic: selects>
+
+  Dispatch "1" -- "1" Order: has >
+  Dispatch "1" -- "1..*" Trolley: uses >
+  Dispatch "1" -- "1" PackingHeuristic: has >
+
+  Box "1..*" -- "1" Trolley: fills >
+
+  class PickFragment {
+  }
+
+  PickFragment "1" -- "1" Box : from >
+  PickFragment "1..*" -- "1" Trolley : fills >
+  PickFragment "1" -- "1" PackingHeuristic : uses >
+
+  class PackingHeuristic {
+  }
+
+  class sequencingStrategy {
+  }
+
+  Allocation "1" -- "1" sequencingStrategy: uses >
+  Allocation "1" -- "1" PickingPlan: generate >
+
+  PickingPlan "1" -- "1" PackingHeuristic: uses >
+  PickingPlan "1" -- "1..*" Trolley: contains >
+}
+
+package "Station Management System" as STMG <<S2>> {
+
+    class Track <<S2>> {
+    }
+
+    class HumiditySensor <<S2>> {
+    }
+
+    class TemperatureSensor <<S2>> {
+    }
+
+    class SynopticBoard <<S2>> {
+    }
+
+    class State <<S2>> {
+    }
+
+    class LightSign <<S2>> {
+    }
+
+  NET.LineNode "1" -[#2B6CB0]- "1..99" Track : has >
+  NET.LineNode "1" -[#2B6CB0]- "1" HumiditySensor: has >
+  NET.LineNode "1" -[#2B6CB0]- "1" TemperatureSensor: has >
+  NET.LineNode "1" -[#2B6CB0]- "1" SynopticBoard: has >
+  NET.Train "1" -[#2B6CB0]- "1" NET.LineNode
+  NET.Train "1" -[#2B6CB0]- "1" Track
+  Track "1" -[#2B6CB0]- "1" State: has >
+  Track "1" -[#2B6CB0]- "1" LightSign: has >
+  State "1" -[#2B6CB0]- "1" LightSign: defines >
+
+  SynopticBoard "1" -[#2B6CB0]- "1.**" State
+  SynopticBoard "1" -[#2B6CB0]- "1.**" LightSign
+  SynopticBoard "1" -[#2B6CB0]- "1.**" TemperatureSensor
+  SynopticBoard "1" -[#2B6CB0]- "1.**" HumiditySensor
+
+}
+
+@enduml

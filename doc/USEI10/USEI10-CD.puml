@@ -1,0 +1,135 @@
+@startuml
+skinparam packageStyle rectangle
+skinparam shadowing false
+skinparam line type polyline
+skinparam classBorderColor #000000
+skinparam noteBackgroundColor #FFFF88
+skinparam noteBorderColor #000000
+
+' USEI10 – CLASS DIAGRAM
+
+' UI
+class RadiusSearchUI {
+  + runRadiusSearch(): void
+  - displayResults(stations: List<StationDistDTO>, summary: DensitySummaryDTO): void
+}
+
+' CONTROLLER
+class RadiusSearchController {
+  + radiusSearch(lat: double, lon: double, radiusKm: double): RadiusSearchResultDTO
+  + getDisplayableStations(result: RadiusSearchResultDTO): List<StationDistDTO>
+}
+
+' SERVICE LAYER
+class RadiusSearchService {
+  - stationTree: KDTree<Station>
+  - mapper: RadiusSearchMapper
+  - repository: WMSRepository
+  + radiusSearch(lat: double, lon: double, radiusKm: double): RadiusSearchResultDTO
+  + getDisplayableStations(result: RadiusSearchResultDTO): List<StationDistDTO>
+}
+
+class RadiusSearchMapper {
+  + toStationDistDTO(key: RadiusSearchResultKeyDTO): StationDistDTO
+  + toRadiusSearchResultDTO(tree: AVL<RadiusSearchResultKeyDTO>, summary: DensitySummaryDTO): RadiusSearchResultDTO
+}
+
+class WMSRepository <<Singleton>> {
+  + {static} getInstance(): WMSRepository
+  + getStations(): Stations
+}
+
+class Stations {
+  - KDTree: KDTree<Station>
+  + getKDTStation(): KDTree<Station>
+}
+
+' DTO
+package DTOs <<Rectangle>> {
+  class RadiusSearchResultDTO {
+    - stationsByDistance: AVL<RadiusSearchResultKeyDTO>
+    - summary: DensitySummaryDTO
+    + getStationsByDistance(): AVL<RadiusSearchResultKeyDTO>
+    + getSummary(): DensitySummaryDTO
+  }
+
+  class RadiusSearchResultKeyDTO implements Comparable {
+    - distance: double
+    - stationName: String
+    - country: String
+    - isCity: boolean
+    + compareTo(other: RadiusSearchResultKeyDTO): int
+  }
+
+  class DensitySummaryDTO {
+    - countryCounts: Map<String, Integer>
+    - typeCounts: Map<String, Integer>
+    + addStation(station: Station): void
+  }
+
+  class StationDistDTO {
+    - name: String
+    - distanceKm: double
+    - country: String
+    - isCity: boolean
+  }
+}
+
+class HaversineDist {
+  + {static} distance(lat1, lon1, lat2, lon2): double
+}
+
+' DOMAIN
+class Station implements KDTreeNodeInterface {
+  - name: String
+  - country: String
+  - isCity: boolean
+  - latitude: double
+  - longitude: double
+  + getPoint(): Point2D.Double
+  + getName(): String
+}
+
+interface KDTreeNodeInterface {
+  + getPoint(): Point2D.Double
+}
+
+' DATA STRUCTURES
+class KDTree<E> {
+  - root: KDNode<E>
+  + findInRadius(lat: double, lon: double, radiusKm: double): List<E>
+}
+
+class KDNode<E> {
+  - coords: Point2D.Double
+  - left: KDNode<E>
+  - right: KDNode<E>
+}
+
+class AVL<E> {
+  + insert(element: E): void
+  + inOrder(): Iterable<E>
+}
+
+' RELATIONSHIPS
+
+RadiusSearchUI ..> RadiusSearchController : uses
+RadiusSearchController ..> RadiusSearchService : uses
+RadiusSearchService ..> WMSRepository : accesses
+WMSRepository "1" --> "1" Stations : contains
+Stations "1" --> "1" KDTree : manages
+RadiusSearchService ..> KDTree : queries
+
+RadiusSearchService ..> HaversineDist : uses
+RadiusSearchService ..> RadiusSearchMapper : uses
+RadiusSearchService ..> RadiusSearchResultKeyDTO : creates
+RadiusSearchMapper ..> StationDistDTO : creates
+RadiusSearchMapper ..> RadiusSearchResultDTO : creates
+
+RadiusSearchResultDTO o-- AVL
+RadiusSearchResultDTO o-- DensitySummaryDTO
+AVL o-- RadiusSearchResultKeyDTO : contains
+KDTree o-- KDNode
+KDTree ..> Station : <E matches Station>
+
+@enduml

@@ -1,0 +1,114 @@
+@startuml
+
+skinparam packageStyle rectangle
+skinparam classAttributeIconSize 0
+
+
+package "Controller" {
+  class RectangleSearchController {
+    + List<Station> searchByRectangle(rect: GeoRect, filters: Filters)
+  }
+}
+
+package "Service" {
+  class RectangleSearchService {
+    + List<Station> searchByRectangle(rect: GeoRect, filters: Filters)
+    - GeoRect normalizeRect(rect: GeoRect)
+    - void validate(rect: GeoRect, filters: Filters)  ' throws InvalidBounds | InvalidFilter
+    - List<Station> applyFilters(candidates: List<Station>, rect: GeoRect, filters: Filters)
+    - List<Station> sortDeterministic(results: List<Station>)  ' lat ASC, lon ASC, name ASC
+  }
+}
+
+package "trees" {
+
+  class KDTree<K extends Comparable<K>, V extends Comparable<V> & KDTreeNodeInterface> extends BST<K, V> {
+    + insert(key: K, elem: V): void  ' overrides
+    + buildFromList(elems: List<V>): void
+    + sizeKD(): int
+    + heightKD(): int
+    + distinctBucketSizes(): Set<Integer>
+    --
+    ' internal median-build helpers, comparators, etc.
+  }
+
+  KDTree ..|> BST   : extends
+
+  class "KDTree.KDNode<K,V>" as KDNode {
+    - coords: java.awt.geom.Point2D.Double
+    - bucket: java.util.ArrayList<V>   ' co-located elements
+    - divX: boolean                   ' true→split X, false→split Y
+    - size: int
+    + getX(): double
+    + getY(): double
+    + isDivX(): boolean
+    + getCoords(): java.awt.geom.Point2D.Double
+    + getBucket(): java.util.ArrayList<V>
+    + addToBucket(elem: V): void      ' keeps natural order (V.compareTo)
+    + getBucketSize(): int
+    + getLeft(): KDNode
+    + getRight(): KDNode
+    + setLeft(n: KDNode): void
+    + setRight(n: KDNode): void
+    + samePoint(p: java.awt.geom.Point2D.Double): boolean
+  }
+
+  KDNode ..|> "BST.Node<K,V>" : extends          ' inner node derives from BST.Node
+  KDTree o-- KDNode : uses (root typed to KDNode)
+}
+
+package "Domain" {
+  interface KDTreeNodeInterface {
+    + getPoint(): java.awt.geom.Point2D.Double
+  }
+
+
+
+  class Station {
+    + id: String
+    + name: String
+    + latitude: double
+    + longitude: double
+    + country: Country
+    + isCity: boolean
+    + isMainStation: boolean
+    + getPoint(): java.awt.geom.Point2D.Double
+    + compareTo(o: Station): int
+  }
+
+  class GeoRect {
+    + latMin: double
+    + latMax: double
+    + lonMin: double
+    + lonMax: double
+  }
+
+  class Filters {
+    + isCity: TriState
+    + isMainStation: TriState
+    + country: Country
+  }
+
+
+
+  class InvalidBounds
+  class InvalidFilter
+
+  ' Realizations (implements)
+  Station ..|> KDTreeNodeInterface
+  'Station ..|> Comparable<Station>
+}
+
+
+' -------------------- Relationships (layers) --------------------
+RectangleSearchController ..> RectangleSearchService : uses
+RectangleSearchService ..> KDTree : queries range
+RectangleSearchService ..> Station : returns
+RectangleSearchService ..> GeoRect : validates/normalizes
+RectangleSearchService ..> Filters : validates/applies
+RectangleSearchService ..> InvalidBounds
+RectangleSearchService ..> InvalidFilter
+
+
+
+@enduml

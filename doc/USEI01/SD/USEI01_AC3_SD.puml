@@ -1,0 +1,195 @@
+@startuml
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+autonumber
+actor "Terminal Operator" as TO
+participant ":RelocateBoxesUI" as UI
+participant ":RelocateBoxesController" as CTRL
+participant ":RelocationService" as SVC
+participant "WMSRepository" as REPO
+participant ":wmsRepository\n:WMSRepository" as REPO_SINGLETON
+participant "MovementRegistry" as MREG
+participant ":movementRegistry\n:MovementRegistry" as MREG_SINGLETON
+participant ":warehouses\n:Warehouses" as WHS
+participant ":warehouse\n:Warehouse" as WH
+participant "bay:Bay" as BAY
+participant "BoxMapper" as MAPPER
+participant "box:Box" as BOX
+participant "boxDTO:BoxDTO" as BOXDTO
+participant "BayMapper" as BAYMAPPER
+participant "bayDTO:BayDTO" as BAYDTO
+
+
+activate TO
+    TO -> UI: asks to relocate a box from one location to another
+        activate UI
+        UI -> CTRL : create()
+            activate CTRL
+            CTRL -> SVC : create()
+                activate SVC
+                SVC -> REPO : getInstance()
+                activate REPO
+                    REPO --> SVC : wmsRepository
+                deactivate REPO
+                SVC -> REPO_SINGLETON : getWarehouses()
+                    activate REPO_SINGLETON
+                    REPO_SINGLETON --> SVC : warehouses
+                    deactivate REPO_SINGLETON
+                SVC -> MREG : getInstance()
+                    activate MREG
+                    MREG --> SVC : movementRegistry
+                    deactivate MREG
+                SVC -> WHS : getAllBays()
+                    activate WHS
+                    WHS --> SVC : bays
+                    deactivate WHS
+                    SVC --> CTRL : success
+                deactivate SVC
+            CTRL --> UI : success
+            deactivate CTRL
+        UI -> CTRL : getAllBoxes()
+            activate CTRL
+            CTRL -> SVC : getAllBoxes()
+                activate SVC
+                loop for each bay in bays
+                    SVC -> BAY : getBoxes()
+                    activate BAY
+                    BAY --> SVC : boxes
+                    deactivate BAY
+                    loop for each box in boxes
+                        SVC -> MAPPER : toDTO(box)
+                        activate MAPPER
+                        MAPPER -> BOX : getBoxId()
+                        activate BOX
+                        BOX --> MAPPER : boxId
+                        MAPPER -> BOX : getSKU()
+                        BOX --> MAPPER : sku
+                        MAPPER -> BOX : getQuantity()
+                        BOX --> MAPPER : quantity
+                        MAPPER -> BOX : getExpiryDate()
+                        BOX --> MAPPER : expiryDate
+                        MAPPER -> BOX : getReceivedAt()
+                        BOX --> MAPPER : receivedAt
+                        MAPPER -> BOX : getWarehouseId()
+                        BOX --> MAPPER : warehouseId
+                        MAPPER -> BOX : getAisleId()
+                        BOX --> MAPPER : aisleId
+                        MAPPER -> BOX : getBayId()
+                        BOX --> MAPPER : bayId
+                        MAPPER -> BOX : isPerishable()
+                        BOX --> MAPPER : isPerishable
+                        deactivate BOX
+                        MAPPER -> BOXDTO :  create
+                        activate BOXDTO
+                        BOXDTO --> MAPPER : boxDTO
+                        deactivate BOXDTO
+                        MAPPER --> SVC : boxDTO
+                        deactivate MAPPER
+                        SVC -> SVC : boxDTOList.add(boxDTO)
+                    end
+                end
+                SVC --> CTRL : boxDTOList
+                deactivate SVC
+            CTRL --> UI : boxDTOList
+            deactivate CTRL
+        UI --> TO : display boxDTOList and ask for selection
+        deactivate UI
+    TO -> UI : select box
+        activate UI
+        UI -> CTRL : getAvailableTargetBays(box)
+            activate CTRL
+            CTRL -> SVC : getAvailableTargetBays(box)
+                activate SVC
+                loop for each bay in bays
+                    alt if bay.hasCapacity() and not (bay.getBayId().equals(boxDTO.getBayId()) and bay.getAisleId().equals(boxDTO.getAisleId())) and bay.getWarehouseId().equals(boxDTO.getWarehouseId())
+                        SVC -> BAYMAPPER : toDTO(bay)
+                        activate BAYMAPPER
+                        BAYMAPPER -> BAY : getBayId()
+                        activate BAY
+                        BAY --> BAYMAPPER : bayId
+                        deactivate BAY
+                        BAYMAPPER -> BAY : getAisleId()
+                        activate BAY
+                        BAY --> BAYMAPPER : aisleId
+                        deactivate BAY
+                        BAYMAPPER -> BAY : getWarehouseId()
+                        activate BAY
+                        BAY --> BAYMAPPER : warehouseId
+                        deactivate BAY
+                        BAYMAPPER -> BAYDTO :  create
+                        activate BAYDTO
+                        BAYDTO --> BAYMAPPER : bayDTO
+                        deactivate BAYDTO
+                        BAYMAPPER --> SVC : bayDTO
+                        deactivate BAYMAPPER
+                        SVC -> SVC : availableBays.add(bayDTO)
+                    end
+                end
+
+                SVC --> CTRL : availableBays
+                deactivate SVC
+            CTRL --> UI : availableBays
+            deactivate CTRL
+        UI --> TO : display availableBays and ask for selection
+        deactivate UI
+    TO -> UI : select target bay
+        activate UI
+        UI --> TO : confirm relocation
+        deactivate UI
+    TO -> UI : confirm
+        activate UI
+                UI -> CTRL : relocateBox(box, targetBay)
+            activate CTRL
+            CTRL -> SVC : relocateBox(box, targetBay)
+                activate SVC
+                SVC -> WHS : getWarehouseById(warehouseId)
+                activate WHS
+                WHS --> SVC : warehouse
+                deactivate WHS
+                    SVC -> WH : getBoxByDTO(boxDTO)
+                    activate WH
+                    WH --> SVC : box
+                    deactivate WH
+                    SVC -> WH : getBayByDTO(targetBayDTO)
+                    activate WH
+                    WH --> SVC : targetBay
+                    deactivate WH
+                    SVC -> WH : relocateBox(box, targetBay)
+                    activate WH
+                        WH -> WH : getCurrentBayOfBox
+                        WH -> BAY : targetBay.relocateBox(box, currentBay)
+                        activate BAY
+                        BAY -> BOX : setWarehouseId(this.warehouseId)
+                        BAY -> BOX : setAisleId(this.aisleId)
+                        BAY -> BOX : setBayId(this.bayId)
+                        BAY -> BAY : addBox(box)
+                        BAY -> BAY : fromBay.removeBox(box)
+                        activate BAY
+                        BAY -> BAY : removeBox(box)
+                        BAY --> BAY : success
+                        deactivate BAY
+                        BAY --> WH : success
+                        deactivate BAY
+                    WH --> SVC : success
+                    deactivate WH
+                    SVC -> MREG_SINGLETON : recordMovement(RELOCATION, boxId, SKU, sourceLocation , detinationLocation, wharehouseId)
+                    activate MREG_SINGLETON
+                    MREG_SINGLETON --> SVC : success
+                    deactivate MREG_SINGLETON
+                    SVC --> CTRL : success
+                    deactivate SVC
+            CTRL --> UI : success
+            deactivate CTRL
+        UI --> TO : display success message
+        deactivate UI
+deactivate TO
+
+
+
+
+
+
+
+
+@enduml

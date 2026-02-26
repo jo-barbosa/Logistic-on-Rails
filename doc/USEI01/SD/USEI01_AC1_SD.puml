@@ -1,0 +1,138 @@
+@startuml
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+autonumber
+
+actor "Terminal Operator" as TO
+participant ":UnloadWagonsUI" as UI
+participant ":UnloadWagonsController" as CTRL
+participant "WMSRepository" as WMS
+participant ":WMSRepository\n:WMSRepository" as WMS_SINGLETON
+participant ":warehouses\n:Warehouses" as WHS
+participant "UnloadService"
+participant ":unloadService\nUnloadService" as SVC
+participant "MovementRegistry" as MR
+participant "movementRegistry\n:MovementRegistry" as MR_SINGLETON
+participant ":wagons\nWagons" as WAGS
+participant ":wagon\nWagon" as WAG
+participant ":warehouse\nWarehouse" as WH
+participant ":bay\nBay" as BAY
+participant ":box\nBox" as BOX
+
+activate TO
+    TO -> UI: asks to automatically unload wagons
+    activate UI
+        UI -> CTRL: create()
+        UI -> CTRL: getWarehouseIds()
+        activate CTRL
+            CTRL -> WMS: getInstance()
+            activate WMS
+                WMS --> CTRL: instance
+            deactivate WMS
+            CTRL -> WMS_SINGLETON: getWarehouses()
+            activate WMS_SINGLETON
+                WMS_SINGLETON --> CTRL: warehouses
+            deactivate WMS_SINGLETON
+            CTRL -> WMS_SINGLETON: getWagons()
+            activate WMS_SINGLETON
+                WMS_SINGLETON --> CTRL: wagonsToUnload
+            deactivate WMS_SINGLETON
+            CTRL -> WHS: getListWarehousesIds()
+            activate WHS
+                WHS --> CTRL: listOfWarehouseIds
+            deactivate WHS
+            CTRL -> UI: listOfWarehouseIds
+            deactivate CTRL
+            UI -> TO : Select warehouseId to unload
+        deactivate UI
+            TO -> UI : selected warehouseId
+        activate UI
+            UI --> TO : asks for confirmation to unload wagons
+            deactivate UI
+            TO -> UI : confirms to unload wagons
+        activate UI
+
+            UI -> CTRL: setWarehouse(warehouseId)
+            activate CTRL
+                CTRL -> WHS : getWarehouseById(warehouseId)
+                activate WHS
+                    WHS --> CTRL : warehouse
+                deactivate WHS
+                CTRL -> "UnloadService" : create(wagonsToUnload, warehouse)
+                CTRL --> UI : sucess
+            deactivate CTRL
+            UI -> CTRL: unloadWagons()
+            activate CTRL
+            CTRL -> SVC: unloadWagons()
+                activate SVC
+                SVC -> MR: getInstance()
+                    activate MR
+                        MR --> SVC : instance
+                    deactivate MR
+                    SVC -> WAGS: getWagons()
+                        activate WAGS
+                            WAGS --> SVC : listOfWagons
+                        deactivate WAGS
+                    loop for each wagon in listOfWagons
+                        SVC -> WAG: getBoxes()
+                            activate WAG
+                                WAG --> SVC : listOfBoxes
+                            deactivate WAG
+                        loop for each box in listOfBoxes
+                            SVC -> WH: storeBox(box)
+                            activate WH
+                                alt isBoxUniqueId is true
+                                WH -> WH : getFirstFreeLocation()
+                                activate WH
+                                    WH --> WH : Bay
+                                deactivate WH
+                                        WH -> BAY : addBox(box)
+                                        activate BAY
+                                            BAY -> BOX : setWarehouseId(warehouseId)
+                                            BAY -> BOX : setAisleId(aisleId)
+                                            BAY -> BOX : setBayId(bayId)
+                                            BAY -> BAY : boxes.add(index, box)
+                                            activate BAY
+                                                BAY --> BAY : sucess
+                                            deactivate BAY
+                                            BAY -> WH : sucess
+                                        deactivate BAY
+                                        WH -> WH : registerBoxId(boxId)
+                                        activate WH
+                                            WH --> WH : sucess
+                                        deactivate WH
+                                        WH --> WH : insertBoxInCorretPosition(box)
+                                        activate WH
+                                            WH --> WH : sucess
+                                        deactivate WH
+                                else isBoxUniqueId is false
+                                WH -> WH : logError("Box with id " + box.getUniqueId() + " already exists in the warehouse")
+                                activate WH
+                                deactivate WH
+                                end
+                                WH --> SVC : sucess
+                            deactivate WH
+                            SVC -> WAG : removeUnloadedBox(box)
+                            activate WAG
+                                WAG --> SVC : sucess
+                            deactivate WAG
+                            SVC -> MR_SINGLETON : registerUnloadingMovement(MovementType.UNLOAD, boxId, boxSKU, wagonId, destinationLocation, location)
+                            activate MR_SINGLETON
+                                MR_SINGLETON --> SVC : sucess
+                            deactivate MR_SINGLETON
+                        end
+                    end
+                    SVC --> CTRL : sucess
+                deactivate SVC
+            CTRL --> UI : sucess
+        deactivate CTRL
+    deactivate UI
+    UI --> TO : sucess
+deactivate TO
+
+
+
+
+
+@enduml

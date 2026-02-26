@@ -1,0 +1,80 @@
+@startuml
+title USEI12 — Minimal Backbone Network (Compute + Export DOT + Generate SVG)
+
+actor "Infrastructure Planner" as User
+boundary "ComputeMinimalBackboneNetworkUI" as UI
+control "ComputeMinimalBackboneNetworkController" as C
+entity "WMSRepository" as Repo
+entity "Stations" as Stations
+control "ComputeMinimalBackboneNetworkService" as S
+control "KruskalsAlgorithm" as Kruskal
+entity "Graph<StationVertex,EdgeWeights>" as G
+entity "Graph<StationVertex,EdgeWeights> (MST)" as MST
+control "DOT Exporter" as Dot
+collections "FileSystem (Files/Path)" as FS
+control "Graphviz neato (ProcessBuilder)" as Neato
+
+== Compute Minimal Backbone Network ==
+User -> UI: Select option "Compute Minimal Backbone Network"
+UI -> C: computeMinimalBackboneNetwork()
+C -> Repo: getInstance()
+Repo --> C: repo
+C -> Repo: getStations()
+Repo --> C: Stations
+
+C -> S: computeMinimalBackboneNetwork()
+S -> Stations: getUndirectedGraph()
+Stations --> S: G
+
+alt Graph not initialized
+  S -> S: throw IllegalStateException
+  S --> C: exception
+  C --> UI: show error message
+  UI --> User: "Graph not initialized"
+else Graph OK
+  S -> Kruskal: minimumSpanningTree(G, DISTANCE_COMPARATOR)
+  Kruskal --> S: MST
+  S -> Stations: setMinimalBackboneNetwork(MST)
+  S --> C: true
+  C --> UI: success
+  UI --> User: "Minimal backbone network computed"
+end
+
+== Export Minimal Backbone Network ==
+User -> UI: Select option "Export DOT + SVG"
+UI -> C: exportMinimalBackboneNetwork()
+C -> S: exportMinimalBackboneNetwork()
+
+S -> Stations: getMinimalBackboneNetwork()
+Stations --> S: MST
+
+alt MST not computed yet
+  S -> S: throw IllegalStateException
+  S --> C: exception
+  C --> UI: show error message
+  UI --> User: "Compute MST first"
+else MST OK
+  == Create DOT content ==
+  S -> Dot: exportMinimalBackboneToDOT(MST)
+  Dot --> S: dotText
+
+  == Write DOT file ==
+  S -> FS: writeString(EXPORT_DOT_PATH, dotText)
+  FS --> S: ok
+
+  == Generate SVG via Graphviz ==
+  S -> Neato: start("neato -Tsvg dot -o svg")
+  Neato --> S: exitCode
+
+  alt neato exitCode != 0 or IOException
+    S --> C: false / exception
+    C --> UI: show error message
+    UI --> User: "SVG generation failed"
+  else success
+    S --> C: true
+    C --> UI: success
+    UI --> User: "DOT + SVG exported"
+  end
+end
+
+@enduml
